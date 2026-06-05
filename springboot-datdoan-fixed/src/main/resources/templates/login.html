@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng nhập — Savora</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/assets/css/style.css}">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #fff8f3 0%, #fdeee2 100%);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .auth-wrap {
+            width: 100%; max-width: 440px;
+            padding: 20px;
+        }
+        .auth-logo {
+            text-align: center; margin-bottom: 28px;
+        }
+        .auth-logo .brand {
+            font-size: 28px; font-weight: 800;
+            color: #f26522; letter-spacing: -0.5px;
+        }
+        .auth-logo .brand span { color: #1a1612; }
+        .auth-logo p { font-size: 13px; color: #7a7368; margin-top: 4px; }
+        .auth-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 36px 40px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+        }
+        .auth-card h2 {
+            font-size: 20px; font-weight: 700;
+            color: #1a1612; margin-bottom: 24px; text-align: center;
+        }
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block; margin-bottom: 7px;
+            font-size: 13px; font-weight: 600; color: #3d3830;
+        }
+        .form-group input {
+            width: 100%; padding: 11px 14px;
+            border: 1.5px solid #e8e3dc;
+            border-radius: 10px; font-size: 14px;
+            font-family: inherit;
+            transition: border-color .2s, box-shadow .2s;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .form-group input:focus {
+            border-color: #f26522;
+            box-shadow: 0 0 0 3px rgba(242,101,34,0.10);
+        }
+        .btn-login {
+            width: 100%; padding: 13px;
+            background: #f26522; color: #fff;
+            border: none; border-radius: 10px;
+            font-size: 15px; font-weight: 700;
+            font-family: inherit;
+            cursor: pointer; margin-top: 4px;
+            transition: background .2s, transform .1s;
+        }
+        .btn-login:hover { background: #d4521a; }
+        .btn-login:active { transform: scale(0.98); }
+        .auth-footer {
+            text-align: center; margin-top: 20px;
+            color: #7a7368; font-size: 13.5px;
+        }
+        .auth-footer a { color: #f26522; font-weight: 600; text-decoration: none; }
+        .auth-footer a:hover { text-decoration: underline; }
+        .alert-error {
+            background: #fff0f0; color: #c0392b;
+            padding: 11px 14px; border-radius: 10px;
+            margin-bottom: 18px; font-size: 13.5px;
+            border: 1px solid #ffd0d0;
+        }
+        .alert-success {
+            background: #e8f7ee; color: #1a7a45;
+            padding: 11px 14px; border-radius: 10px;
+            margin-bottom: 18px; font-size: 13.5px;
+            border: 1px solid #b7e4ca;
+        }
+        .divider { display: flex; align-items: center; gap: 10px; margin: 20px 0; }
+        .divider hr { flex: 1; border: none; border-top: 1px solid #ece8e2; }
+        .divider span { font-size: 12px; color: #b0a99e; }
+    </style>
+</head>
+<body>
+    <div class="auth-wrap">
+        <div class="auth-logo">
+            <div class="brand">Savora<span>.</span></div>
+            <p>Nền tảng đặt món trực tuyến</p>
+        </div>
+        <div class="auth-card">
+            <h2>Đăng nhập</h2>
+
+            <div th:if="${error}" class="alert-error" th:text="${error}"></div>
+			<!-- Thêm dòng này vào, đặt cạnh cái th:if="${error}" đã có -->
+			<div th:if="${param.error}" class="alert-error">
+			    ❌ Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại.
+			</div>
+            <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+            <div th:if="${param.msg == 'reset'}" class="alert-success">
+                ✅ Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.
+            </div>
+            <div th:if="${param.registered == 'true'}" class="alert-success">
+                ✅ Tạo tài khoản thành công! Vui lòng đăng nhập.
+            </div>
+
+            <form method="post" th:action="@{/login}">
+                <div class="form-group">
+                    <label>Tên đăng nhập</label>
+                    <input type="text" name="hoTen" placeholder="Nhập tên đăng nhập..." required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" name="matKhau" placeholder="Nhập mật khẩu..." required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn-login">Đăng nhập</button>
+            </form>
+
+            <div class="divider"><hr><span>hoặc</span><hr></div>
+
+			<div class="auth-footer">
+			    🔑 <a th:href="@{/quenmatkhau}">Quên mật khẩu?</a>
+			</div>
+			<div class="auth-footer" style="margin-top:8px;">
+			    Chưa có tài khoản? <a th:href="@{/register}">Tạo tài khoản ngay</a>
+			</div>
+        </div>
+    </div>
+</body>
+</html>

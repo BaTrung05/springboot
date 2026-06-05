@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/backend :: layout(
+          'Quản lý Nhân viên',
+          'nhanvien',
+          ~{::main-content}
+      )}">
+<body>
+<th:block th:fragment="main-content">
+
+<div th:if="${msg}" class="nv-toast"
+     th:classappend="${msg.startsWith('✅') ? 'toast-ok' : 'toast-err'}">
+    <span th:text="${msg}"></span>
+    <button onclick="this.parentElement.remove()">×</button>
+</div>
+<th:block th:if="${session.msg}" th:text="${#session.removeAttribute('msg')}"></th:block>
+
+<div class="nv-header">
+    <div class="nv-header-left">
+        <div class="nv-icon-wrap"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <h2 class="nv-title">Nhân viên <span th:text="'(' + ${danhSach.size()} + ')'"></span></h2>
+            <p class="nv-sub">Tạo tài khoản và phân quyền cho nhân viên</p>
+        </div>
+    </div>
+    <a th:href="@{/admin(action='nhanvien-them')}" class="nv-btn-add">
+        <i class="bi bi-person-plus-fill"></i> Thêm nhân viên
+    </a>
+</div>
+
+<div class="nv-stats">
+    <div class="nv-stat">
+        <div class="nv-stat-icon si-peach"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <div class="nv-stat-val" th:text="${danhSach.size()}">0</div>
+            <div class="nv-stat-lbl">Tổng nhân viên</div>
+        </div>
+    </div>
+    <div class="nv-stat">
+        <div class="nv-stat-icon si-pink"><i class="bi bi-check-circle-fill"></i></div>
+        <div>
+            <div class="nv-stat-val" th:text="${danhSach.?[trangThai==1].size()}">0</div>
+            <div class="nv-stat-lbl">Đang hoạt động</div>
+        </div>
+    </div>
+    <div class="nv-stat">
+        <div class="nv-stat-icon si-muted"><i class="bi bi-lock-fill"></i></div>
+        <div>
+            <div class="nv-stat-val" th:text="${danhSach.?[trangThai!=1].size()}">0</div>
+            <div class="nv-stat-lbl">Đã khoá</div>
+        </div>
+    </div>
+</div>
+
+<div class="nv-card">
+    <table class="nv-table">
+        <thead>
+            <tr>
+                <th style="width:44px">#</th>
+                <th>Nhân viên</th>
+                <th>Email</th>
+                <th>Quyền truy cập</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+                <th style="width:136px">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${danhSach.empty}">
+                <td colspan="7" class="nv-empty">
+                    <div class="nv-empty-inner">
+                        <i class="bi bi-people" style="font-size:32px;color:#e8b4a0;"></i>
+                        <p>Chưa có nhân viên nào</p>
+                        <a th:href="@{/admin(action='nhanvien-them')}" class="nv-btn-add" style="font-size:13px;padding:8px 16px;">
+                            <i class="bi bi-plus-lg"></i> Tạo ngay
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            <tr th:each="nv, stat : ${danhSach}" class="nv-row">
+                <td class="td-num" th:text="${stat.index + 1}"></td>
+                <td>
+                    <div class="nv-person">
+                        <div class="nv-av" th:text="${nv.hoTen.substring(0,1).toUpperCase()}"></div>
+                        <span class="nv-nm" th:text="${nv.hoTen}"></span>
+                    </div>
+                </td>
+                <td class="td-muted" th:text="${nv.email}"></td>
+                <td>
+                    <div class="nv-chips">
+                        <th:block th:if="${nv.danhSachQuyen.empty}">
+                            <span class="chip chip-empty">Chưa có quyền</span>
+                        </th:block>
+                        <th:block th:each="q : ${nv.danhSachQuyen}">
+                            <span class="chip" th:text="${q}"></span>
+                        </th:block>
+                    </div>
+                </td>
+                <td>
+                    <span th:if="${nv.trangThai == 1}" class="bdg bdg-on">
+                        <i class="bi bi-circle-fill"></i> Hoạt động
+                    </span>
+                    <span th:unless="${nv.trangThai == 1}" class="bdg bdg-off">
+                        <i class="bi bi-lock-fill"></i> Khoá
+                    </span>
+                </td>
+                <td class="td-muted" th:text="${#temporals.format(nv.ngayTao,'dd/MM/yyyy')}"></td>
+                <td>
+                    <div class="nv-acts">
+                        <a th:href="@{/admin(action='nhanvien-sua', id=${nv.id})}" class="act" title="Chỉnh sửa"><i class="bi bi-pencil-fill"></i></a>
+                        <button class="act act-key" title="Đổi mật khẩu"
+                                th:data-id="${nv.id}" th:data-ten="${nv.hoTen}"
+                                onclick="openMK(this.dataset.id, this.dataset.ten)">
+                            <i class="bi bi-key-fill"></i>
+                        </button>
+                        <a th:if="${nv.trangThai == 1}"
+                           th:href="@{/admin(action='nhanvien-khoa', id=${nv.id})}"
+                           class="act act-warn" title="Khoá"
+                           onclick="return confirm('Khoá tài khoản nhân viên này?')">
+                            <i class="bi bi-lock-fill"></i>
+                        </a>
+                        <a th:unless="${nv.trangThai == 1}"
+                           th:href="@{/admin(action='nhanvien-mo', id=${nv.id})}"
+                           class="act act-ok" title="Mở khoá">
+                            <i class="bi bi-unlock-fill"></i>
+                        </a>
+                        <a th:href="@{/admin(action='nhanvien-xoa', id=${nv.id})}"
+                           class="act act-del" title="Xoá"
+                           onclick="return confirm('Xoá nhân viên này? Không thể hoàn tác!')">
+                            <i class="bi bi-trash3-fill"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal đổi mật khẩu -->
+<div id="modMK" class="mod-bg" style="display:none;">
+    <div class="mod-box">
+        <div class="mod-head">
+            <div class="mod-title-row">
+                <div class="mod-ico"><i class="bi bi-key-fill"></i></div>
+                <h3>Đổi mật khẩu</h3>
+            </div>
+            <button onclick="closeMK()" class="mod-close"><i class="bi bi-x"></i></button>
+        </div>
+        <p class="mod-sub">Nhân viên: <strong id="mkName"></strong></p>
+        <form id="mkForm">
+            <input type="hidden" id="mkId">
+            <div class="fgrp">
+                <label class="flbl">Mật khẩu mới</label>
+                <div class="finput-wrap">
+                    <i class="bi bi-shield-lock finput-ico"></i>
+                    <input type="password" id="mkVal" class="finput"
+                           placeholder="Tối thiểu 6 ký tự" minlength="6" required>
+                </div>
+            </div>
+            <div class="mod-foot">
+                <button type="button" onclick="closeMK()" class="btn-ghost">Huỷ</button>
+                <button type="submit" class="nv-btn-add" style="font-size:13px;padding:9px 18px;">
+                    <i class="bi bi-check2"></i> Lưu mật khẩu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --ff: 'Plus Jakarta Sans', sans-serif;
+
+    /* Peach / cam nhạt */
+    --peach-50:  #fff7f3;
+    --peach-100: #ffe8db;
+    --peach-200: #ffd0b8;
+    --peach-400: #f4956a;
+    --peach-600: #c9622e;
+
+    /* Hồng nhạt */
+    --pink-50:   #fff3f6;
+    --pink-100:  #ffdce6;
+    --pink-200:  #ffbcd0;
+    --pink-400:  #f0789a;
+    --pink-600:  #b84d70;
+
+    /* Neutral ấm */
+    --warm-50:   #faf8f6;
+    --warm-100:  #f2ede9;
+    --warm-200:  #e5ddd7;
+    --warm-400:  #a8978d;
+    --warm-600:  #6b5c54;
+    --warm-900:  #2d1f1a;
+
+    /* Xanh lá nhẹ cho active */
+    --sage-50:   #f3faf0;
+    --sage-100:  #d8edcf;
+    --sage-600:  #3f7a33;
+
+    --radius:    13px;
+    --radius-sm: 9px;
+}
+
+* { box-sizing: border-box; }
+
+.nv-header {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 22px;
+    font-family: var(--ff);
+}
+.nv-header-left { display: flex; align-items: center; gap: 13px; }
+.nv-icon-wrap {
+    width: 46px; height: 46px; border-radius: var(--radius);
+    background: var(--peach-100); color: var(--peach-600);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+}
+.nv-title {
+    font-family: var(--ff); font-size: 21px; font-weight: 700;
+    color: var(--warm-900); margin: 0; line-height: 1.2;
+}
+.nv-title span { color: var(--warm-400); font-size: 14px; font-weight: 400; margin-left: 5px; }
+.nv-sub { font-family: var(--ff); font-size: 13px; color: var(--warm-400); margin: 2px 0 0; }
+
+.nv-btn-add {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 20px; border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--peach-400) 0%, var(--pink-400) 100%);
+    color: #fff;
+    font-family: var(--ff); font-size: 14px; font-weight: 600;
+    border: none; cursor: pointer; text-decoration: none;
+    transition: opacity .15s, transform .12s;
+    box-shadow: 0 2px 8px rgba(244,149,106,.25);
+}
+.nv-btn-add:hover { opacity: .9; transform: translateY(-1px); }
+
+/* Stats */
+.nv-stats { display: flex; gap: 12px; margin-bottom: 20px; font-family: var(--ff); }
+.nv-stat {
+    flex: 1; background: #fff; border-radius: var(--radius);
+    border: 1px solid var(--warm-200); padding: 15px 18px;
+    display: flex; align-items: center; gap: 12px;
+    transition: box-shadow .15s;
+}
+.nv-stat:hover { box-shadow: 0 4px 14px rgba(244,149,106,.12); }
+.nv-stat-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0;
+}
+.si-peach { background: var(--peach-100); color: var(--peach-600); }
+.si-pink  { background: var(--pink-100);  color: var(--pink-600); }
+.si-muted { background: var(--warm-100);  color: var(--warm-400); }
+.nv-stat-val { font-size: 22px; font-weight: 700; color: var(--warm-900); line-height: 1; }
+.nv-stat-lbl { font-size: 12px; color: var(--warm-400); margin-top: 3px; font-weight: 500; }
+
+/* Card & Table */
+.nv-card {
+    background: #fff; border: 1px solid var(--warm-200);
+    border-radius: var(--radius); overflow: hidden;
+    box-shadow: 0 1px 4px rgba(180,120,90,.07);
+    font-family: var(--ff);
+}
+.nv-table { width: 100%; border-collapse: collapse; }
+.nv-table thead tr {
+    background: var(--peach-50);
+    border-bottom: 1.5px solid var(--peach-100);
+}
+.nv-table thead th {
+    padding: 12px 16px; font-size: 11px; font-weight: 700;
+    color: var(--warm-400); text-transform: uppercase;
+    letter-spacing: .6px; text-align: left;
+}
+.nv-row { border-bottom: 1px solid var(--warm-100); transition: background .1s; }
+.nv-row:last-child { border-bottom: none; }
+.nv-row:hover { background: var(--peach-50); }
+.nv-table td { padding: 13px 16px; vertical-align: middle; }
+.td-num   { color: var(--warm-400); font-size: 12px; font-weight: 600; }
+.td-muted { color: var(--warm-400); font-size: 13px; }
+
+.nv-person { display: flex; align-items: center; gap: 10px; }
+.nv-av {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--peach-200), var(--pink-200));
+    color: var(--peach-600);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; flex-shrink: 0;
+}
+.nv-nm { font-weight: 600; color: var(--warm-900); font-size: 14px; }
+
+/* Chips */
+.nv-chips { display: flex; flex-wrap: wrap; gap: 4px; max-width: 310px; }
+.chip {
+    background: var(--pink-50); color: var(--pink-600);
+    padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    border: 1px solid var(--pink-100);
+}
+.chip-empty { background: var(--warm-100); color: var(--warm-400); border-color: var(--warm-200); }
+
+/* Badges */
+.bdg {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; font-family: var(--ff);
+}
+.bdg-on  { background: var(--sage-50);  color: var(--sage-600);  border: 1px solid var(--sage-100); }
+.bdg-off { background: var(--warm-100); color: var(--warm-400);  border: 1px solid var(--warm-200); }
+.bdg-on .bi-circle-fill { font-size: 7px; animation: blink 2.4s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* Action buttons */
+.nv-acts { display: flex; gap: 4px; align-items: center; }
+.act {
+    width: 30px; height: 30px; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; border: 1px solid var(--warm-200);
+    background: var(--warm-50); color: var(--warm-600);
+    cursor: pointer; text-decoration: none; transition: all .13s;
+}
+.act:hover { background: var(--warm-100); transform: scale(1.07); }
+.act-key  { background: var(--peach-50); color: var(--peach-600); border-color: var(--peach-100); }
+.act-key:hover  { background: var(--peach-100); }
+.act-warn { background: var(--pink-50);  color: var(--pink-600);  border-color: var(--pink-100); }
+.act-warn:hover { background: var(--pink-100); }
+.act-ok   { background: var(--sage-50);  color: var(--sage-600);  border-color: var(--sage-100); }
+.act-ok:hover   { background: var(--sage-100); }
+.act-del  { background: var(--pink-50);  color: var(--pink-600);  border-color: var(--pink-100); }
+.act-del:hover  { background: var(--pink-100); }
+
+/* Empty */
+.nv-empty { padding: 0 !important; }
+.nv-empty-inner {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 64px 24px; gap: 10px;
+}
+.nv-empty-inner p { color: var(--warm-400); font-size: 14px; font-weight: 500; font-family: var(--ff); margin: 0; }
+
+/* Toast */
+.nv-toast {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-radius: var(--radius-sm);
+    margin-bottom: 18px; font-size: 14px; font-weight: 500;
+    font-family: var(--ff); animation: slideIn .25s ease;
+}
+.toast-ok  { background: var(--sage-50);  color: var(--sage-600);  border: 1px solid var(--sage-100); }
+.toast-err { background: var(--pink-50);  color: var(--pink-600);  border: 1px solid var(--pink-100); }
+.nv-toast button { background: none; border: none; cursor: pointer; font-size: 18px; color: inherit; opacity: .5; }
+.nv-toast button:hover { opacity: 1; }
+@keyframes slideIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+
+/* Modal */
+.mod-bg {
+    position: fixed; inset: 0;
+    background: rgba(45,31,26,.3);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999;
+}
+.mod-box {
+    background: #fff; border-radius: 16px;
+    padding: 26px; width: 430px; max-width: 94vw;
+    box-shadow: 0 12px 40px rgba(180,100,60,.15), 0 0 0 1px var(--warm-200);
+    animation: popIn .18s ease; font-family: var(--ff);
+}
+@keyframes popIn { from{transform:scale(.96);opacity:0} to{transform:scale(1);opacity:1} }
+.mod-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.mod-title-row { display: flex; align-items: center; gap: 10px; }
+.mod-ico {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--peach-100); color: var(--peach-600);
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+}
+.mod-head h3 { font-size: 16px; font-weight: 700; color: var(--warm-900); margin: 0; }
+.mod-close {
+    width: 30px; height: 30px; border-radius: 7px;
+    background: var(--warm-100); border: none; cursor: pointer;
+    color: var(--warm-400); display: flex; align-items: center;
+    justify-content: center; font-size: 17px; transition: .13s;
+}
+.mod-close:hover { background: var(--warm-200); color: var(--warm-900); }
+.mod-sub {
+    font-size: 13px; color: var(--warm-400); margin: 0 0 18px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--warm-100);
+}
+.fgrp { margin-bottom: 18px; }
+.flbl { display: block; font-size: 13px; font-weight: 600; color: var(--warm-600); margin-bottom: 7px; }
+.finput-wrap { position: relative; }
+.finput-ico {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--warm-400); font-size: 15px; pointer-events: none;
+}
+.finput {
+    width: 100%; padding: 10px 14px 10px 36px;
+    border: 1.5px solid var(--warm-200); border-radius: var(--radius-sm);
+    font-size: 14px; color: var(--warm-900); background: var(--warm-50);
+    font-family: var(--ff); transition: border-color .15s, background .15s;
+}
+.finput:focus {
+    outline: none; border-color: var(--peach-400);
+    background: #fff; box-shadow: 0 0 0 3px var(--peach-100);
+}
+.mod-foot { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    background: var(--warm-100); color: var(--warm-600);
+    font-family: var(--ff); font-size: 13px; font-weight: 600;
+    border: 1px solid var(--warm-200); cursor: pointer; transition: .13s;
+}
+.btn-ghost:hover { background: var(--warm-200); }
+
+@media (max-width: 700px) {
+    .nv-stats { flex-wrap: wrap; }
+    .nv-stat { min-width: calc(50% - 6px); }
+    .nv-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+}
+</style>
+
+<script>
+const PAGE_LABELS = {
+    monan:'Món ăn', danhmuc:'Danh mục', thucdon:'Thực đơn',
+    donhang:'Đơn hàng', danhgia:'Đánh giá', tinnhan:'Tin nhắn',
+    khieunai:'Khiếu nại', khuyenmai:'Khuyến mãi',
+    khachhang:'Khách hàng', hangtv:'Hạng TV'
+};
+document.querySelectorAll('.chip:not(.chip-empty)').forEach(el => {
+    const k = el.textContent.trim();
+    if (PAGE_LABELS[k]) el.textContent = PAGE_LABELS[k];
+});
+
+function openMK(id, ten) {
+    document.getElementById('mkId').value = id;
+    document.getElementById('mkName').textContent = ten;
+    document.getElementById('mkVal').value = '';
+    document.getElementById('modMK').style.display = 'flex';
+}
+function closeMK() { document.getElementById('modMK').style.display = 'none'; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMK(); });
+
+document.getElementById('mkForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('id', document.getElementById('mkId').value);
+    fd.append('matKhauMoi', document.getElementById('mkVal').value);
+    const res = await fetch('/admin?action=nhanvien-doi-mk', { method:'POST', body: fd });
+    const data = await res.json();
+    closeMK();
+    if (data.success) alert('✅ Đã đổi mật khẩu thành công!');
+    else alert('❌ Lỗi: ' + (data.msg || 'Vui lòng thử lại'));
+});
+</script>
+
+</th:block>
+</body>
+</html>

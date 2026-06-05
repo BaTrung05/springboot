@@ -1,0 +1,232 @@
+/* ================================================================
+   admin.css — Savora Admin Panel · Shared styles
+   ================================================================ */
+
+/* ── Google Fonts (load in layout) ─────────────────────────────── */
+/* @import already in backend.html via <link> tags */
+
+/* ── CSS Variables ──────────────────────────────────────────────── */
+:root {
+    --brand:        #ee4d2d;
+    --brand-dark:   #c93a1e;
+    --sidebar-bg:   #1a1a2e;
+    --sidebar-w:    240px;
+    --text:         #1a1a2e;
+    --muted:        #888;
+    --bg:           #f4f5f7;
+    --white:        #fff;
+    --border:       #e8e8e8;
+    --radius:       12px;
+    --shadow:       0 2px 16px rgba(0,0,0,0.08);
+}
+
+/* ── Reset ──────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────── */
+.sidebar {
+    width: var(--sidebar-w);
+    background: var(--sidebar-bg);
+    position: fixed; top: 0; left: 0; height: 100vh;
+    display: flex; flex-direction: column; z-index: 100;
+}
+.sidebar-logo { padding: 28px 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sidebar-logo h2 { font-family: 'DM Serif Display', serif; color: #fff; font-size: 24px; letter-spacing: 1px; }
+.sidebar-logo h2 span { color: var(--brand); }
+.sidebar-logo small { color: rgba(255,255,255,0.4); font-size: 11px; text-transform: uppercase; letter-spacing: 2px; }
+.sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+.nav-label { color: rgba(255,255,255,0.3); font-size: 10px; text-transform: uppercase; letter-spacing: 2px; padding: 12px 12px 6px; }
+.nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 10px;
+    color: rgba(255,255,255,0.65); text-decoration: none;
+    font-size: 14px; font-weight: 500; transition: all .2s; margin-bottom: 2px;
+}
+.nav-item i { font-size: 17px; width: 20px; text-align: center; }
+.nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.nav-item.active { background: var(--brand); color: #fff; }
+.sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+.sidebar-footer a {
+    display: flex; align-items: center; gap: 10px;
+    color: rgba(255,255,255,0.5); font-size: 13px;
+    text-decoration: none; padding: 10px 14px; border-radius: 10px; transition: .2s;
+}
+.sidebar-footer a:hover { color: #fff; background: rgba(255,255,255,0.06); }
+
+/* ── Main layout ────────────────────────────────────────────────── */
+.main-wrap { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar {
+    background: var(--white); padding: 0 32px; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 1px 0 #e8e8e8; position: sticky; top: 0; z-index: 50;
+}
+.topbar-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.topbar-right .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--brand); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px;
+}
+.page-content { padding: 28px 32px; flex: 1; }
+
+/* ── Stat cards ─────────────────────────────────────────────────── */
+.stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+    background: var(--white); border-radius: var(--radius);
+    padding: 20px 24px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 16px;
+}
+.stat-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.stat-val { font-size: 26px; font-weight: 700; line-height: 1; }
+.stat-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+/* ── Card ───────────────────────────────────────────────────────── */
+.card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.card-header {
+    padding: 18px 24px; display: flex; align-items: center;
+    justify-content: space-between; border-bottom: 1px solid #f0f0f0;
+}
+.card-header h3 { font-size: 16px; font-weight: 700; }
+.card-body { padding: 0; }
+
+/* ── Table ──────────────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; }
+thead th {
+    padding: 12px 20px; font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); background: #fafafa;
+    border-bottom: 1px solid #f0f0f0; text-align: left;
+}
+tbody tr { border-bottom: 1px solid #f7f7f7; transition: background .15s; }
+tbody tr:hover { background: #fef9f8; }
+tbody td { padding: 14px 20px; font-size: 14px; vertical-align: middle; }
+
+/* ── Badges ─────────────────────────────────────────────────────── */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge-green   { background: #f0fdf4; color: #15803d; }
+.badge-red     { background: #fef2f2; color: #dc2626; }
+.badge-blue    { background: #eff6ff; color: #1d4ed8; }
+.badge-orange  { background: #fff7ed; color: #c2410c; }
+.badge-yellow  { background: #fefce8; color: #a16207; }
+.badge-gray    { background: #f9fafb; color: #6b7280; }
+.badge-default { background: #dcfce7; color: #166534; font-size: 10px; padding: 2px 7px; border-radius: 999px; margin-left: 4px; }
+
+/* ── Buttons ────────────────────────────────────────────────────── */
+.btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; text-decoration: none; transition: all .2s;
+    font-family: 'DM Sans', sans-serif;
+}
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-primary:hover { background: var(--brand-dark); }
+.btn-outline { background: #fff; color: var(--text); border: 1.5px solid #e0e0e0; }
+.btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+.btn-danger-soft { background: #fef2f2; color: #dc2626; }
+.btn-danger-soft:hover { background: #dc2626; color: #fff; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+
+/* ── Form controls ──────────────────────────────────────────────── */
+.form-card { max-width: 640px; }
+.form-group { margin-bottom: 20px; }
+.form-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #444; }
+.form-control {
+    width: 100%; padding: 10px 14px; border-radius: 8px;
+    border: 1.5px solid #e0e0e0; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; transition: border-color .2s;
+}
+.form-control:focus { outline: none; border-color: var(--brand); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* ── Food image ─────────────────────────────────────────────────── */
+.food-img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
+.food-img-placeholder { width: 48px; height: 48px; border-radius: 10px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; color: #ccc; font-size: 20px; }
+
+/* ── Alert ──────────────────────────────────────────────────────── */
+.alert { padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+.alert-success { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.alert-error   { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+/* ── Filter bar (chung) ─────────────────────────────────────────── */
+.filter-bar {
+    background: #fff; border-radius: var(--radius);
+    padding: 18px 24px; box-shadow: var(--shadow);
+    display: flex; gap: 12px; align-items: flex-end;
+    margin-bottom: 24px; flex-wrap: wrap;
+}
+.filter-bar .form-group { margin: 0; flex: 1; min-width: 160px; }
+.filter-bar .form-label { font-size: 12px; }
+
+/* ── Tab pills ──────────────────────────────────────────────────── */
+.tab-bar { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab-pill {
+    padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid #e0e0e0; background: #fff;
+    color: #666; text-decoration: none; transition: all .18s;
+    display: inline-flex; align-items: center; gap: 7px;
+}
+.tab-pill:hover { border-color: var(--brand); color: var(--brand); }
+.tab-pill.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+.tab-count {
+    background: rgba(255,255,255,0.3); color: inherit;
+    font-size: 11px; font-weight: 700; padding: 1px 7px;
+    border-radius: 999px; min-width: 22px; text-align: center;
+}
+.tab-pill:not(.active) .tab-count { background: #f0f0f0; color: #888; }
+
+/* ── Tier badges (hạng thành viên) ─────────────────────────────── */
+.tier-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.tier-kimcuong { background: #e0f2fe; color: #0369a1; }
+.tier-vang     { background: #fef9c3; color: #a16207; }
+.tier-bac      { background: #f1f5f9; color: #475569; }
+.tier-dong     { background: #fff7ed; color: #c2410c; }
+
+/* ── Nav badge (số đếm trên sidebar) ───────────────────────────── */
+.nav-badge { display: flex; }
+.nav-badge.hidden { display: none !important; }
+
+/* ── Progress bar ───────────────────────────────────────────────── */
+.progress-bar-wrap { background: #f0f0f0; border-radius: 99px; height: 6px; width: 100%; margin-top: 6px; }
+.progress-bar-fill { height: 6px; border-radius: 99px; background: var(--brand); }
+
+/* ── Utility ────────────────────────────────────────────────────── */
+.hidden { display: none !important; }
+.text-muted { color: var(--muted); }
+.text-brand { color: var(--brand); }
+.mt-4 { margin-top: 4px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.gap-8 { gap: 8px; }
+.flex { display: flex; }
+.items-center { align-items: center; }
+
+/* ── Quyền chips (nhanvien) ─────────────────────────────────────── */
+.quyen-chips { display: flex; flex-wrap: wrap; gap: 4px; max-width: 300px; }
+.chip {
+    background: #f0f4ff;
+    color: #3b5bdb;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.chip-empty { background: #f5f5f5; color: #aaa; }
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+    .stat-grid { grid-template-columns: repeat(2,1fr); }
+    .form-row  { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+    .stat-grid { grid-template-columns: 1fr; }
+    .sidebar { transform: translateX(-100%); transition: transform .3s; }
+    .main-wrap { margin-left: 0; }
+}

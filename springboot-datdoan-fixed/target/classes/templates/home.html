@@ -1,0 +1,3411 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Savora — Thực Đơn</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --orange:        #f26522;
+            --orange-deep:   #d4521a;
+            --orange-light:  #ff8c4b;
+            --orange-glow:   rgba(242,101,34,0.12);
+            --orange-soft:   rgba(242,101,34,0.06);
+            --white:         #ffffff;
+            --snow:          #fafaf8;
+            --cream:         #f5f2ed;
+            --warm-50:       #fef8f3;
+            --warm-100:      #fdeee2;
+            --charcoal:      #1a1612;
+            --stone:         #3d3830;
+            --ash:           #7a7368;
+            --mist:          #b0a99e;
+            --line:          rgba(0,0,0,0.07);
+            --line-warm:     rgba(242,101,34,0.15);
+            --shadow-sm:     0 1px 4px rgba(0,0,0,0.06);
+            --shadow-md:     0 6px 24px rgba(0,0,0,0.09);
+            --shadow-lg:     0 16px 48px rgba(0,0,0,0.13);
+            --shadow-orange: 0 8px 28px rgba(242,101,34,0.28);
+            --header-h:      64px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--snow);
+            color: var(--charcoal);
+            overflow-x: hidden;
+        }
+        a { text-decoration: none; color: inherit; }
+.voucher-container {
+    max-height: 400px; /* Hoặc độ cao bạn muốn */
+    overflow-y: auto;  /* Cho phép cuộn bên trong danh sách voucher */
+}
+/* Thêm vào phần <style> trong home.jsp */
+html, body {
+    height: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch; /* Hỗ trợ vuốt mượt trên điện thoại */
+}
+
+/* Đảm bảo phần danh sách món ăn không bị chặn */
+.main-content {
+    position: relative;
+    z-index: 1;
+}
+        /* ───── ANNOUNCE BAR ───── */
+        .announce-bar {
+            background: var(--orange);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            padding: 8px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .announce-bar i { margin-right: 5px; opacity: 0.85; }
+/* ── Voucher list cards ── */
+.voucher-card {
+    border: 1.5px dashed #f4a444; border-radius: 10px; padding: 9px 12px;
+    background: #fff; cursor: pointer;
+    transition: background .18s, border-color .18s;
+    display: flex; align-items: center; gap: 9px; flex-shrink: 0;
+}
+.voucher-card:hover { background: #fff8f0; border-color: var(--orange); }
+.voucher-card-code {
+    font-weight: 800; font-size: 12px; color: var(--orange);
+    background: #fff3e6; border-radius: 6px; padding: 3px 8px; flex-shrink: 0;
+}
+.voucher-card-info { flex: 1; min-width: 0; }
+.voucher-card-info .vc-desc { font-size: 12px; font-weight: 600; color: var(--charcoal); }
+.voucher-card-info .vc-cond { font-size: 11px; color: var(--ash); margin-top: 2px; }
+.voucher-card-apply {
+    font-size: 11.5px; font-weight: 700; color: var(--orange);
+    border: 1.5px solid var(--orange); border-radius: 7px;
+    padding: 4px 9px; flex-shrink: 0; white-space: nowrap;
+}
+.voucher-card:hover .voucher-card-apply { background: var(--orange); color: #fff; }
+
+/* ── Fix panel-cart layout: footer luôn ở đáy ── */
+#panel-cart {
+    flex-direction: column;
+    overflow: hidden; min-height: 0;
+}
+
+/* ── MEMBER DISCOUNT BLOCK ── */
+.member-discount-block {
+    margin: 10px 18px 0;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    flex-wrap: nowrap;   /* ← thêm */
+    overflow: hidden;    /* ← thêm */
+}
+.member-discount-icon { font-size: 22px; flex-shrink: 0; }
+.member-discount-info { 
+    flex: 1;
+    min-width: 0;        /* ← thêm */
+}
+.member-discount-label {
+    font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.5);
+    text-transform: uppercase; letter-spacing: .5px;
+}
+/* ── thêm mới ── */
+.member-discount-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.member-discount-pct {
+    font-size: 13px; font-weight: 800; color: #4ade80; flex-shrink: 0;
+}
+.summary-row.member-row { color: #16a34a; }
+.summary-row.member-row .member-amount { font-weight: 700; color: #16a34a; }
+#cartScrollArea {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;           /* quan trọng: cho phép flex-child co lại */
+    display: flex;
+    flex-direction: column;
+}
+#cartScrollArea .cart-body {
+    flex-shrink: 0;          /* không co, đẩy scroll lên cartScrollArea */
+}
+#panel-cart .cart-footer {
+    flex-shrink: 0;          /* luôn hiển thị ở đáy */
+}
+        /* ───── TOPBAR ───── */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 400;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--line);
+            height: var(--header-h);
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.04);
+        }
+        .logo {
+            display: flex; align-items: center; gap: 9px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 26px; font-weight: 700;
+            color: var(--charcoal); white-space: nowrap; flex-shrink: 0;
+        }
+        .logo-mark {
+            width: 34px; height: 34px; background: var(--orange);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 17px; color: #fff; font-weight: 900;
+            font-family: 'Cormorant Garamond', serif; font-style: italic;
+            box-shadow: 0 4px 12px rgba(242,101,34,0.35);
+        }
+        .logo .accent { color: var(--orange); }
+        .search-wrapper {
+            flex: 1; max-width: 520px; display: flex; align-items: center;
+            background: var(--cream); border: 1.5px solid var(--line);
+            border-radius: 14px; overflow: hidden;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-wrapper:focus-within { border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-glow); }
+        .search-wrapper input {
+            flex: 1; border: none; background: transparent; padding: 11px 16px;
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13.5px;
+            color: var(--charcoal); outline: none;
+        }
+        .search-wrapper input::placeholder { color: var(--mist); }
+        .search-btn {
+            background: var(--orange); border: none; width: 44px; height: 44px;
+            color: #fff; cursor: pointer; font-size: 15px;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s; flex-shrink: 0;
+        }
+        .search-btn:hover { background: var(--orange-deep); }
+        .top-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+        .top-icon-btn {
+            display: flex; align-items: center; gap: 7px;
+            padding: 9px 16px; border-radius: 12px; cursor: pointer;
+            font-size: 13px; font-weight: 600; color: var(--stone);
+            transition: background 0.18s, color 0.18s; position: relative;
+        }
+        .top-icon-btn:hover { background: var(--warm-100); color: var(--orange); }
+        .top-icon-btn i { font-size: 19px; }
+        /* ───── LOGIN BUTTON ───── */
+        .top-login-btn {
+            display: flex; align-items: center; gap: 7px;
+            padding: 9px 18px; border-radius: 12px; cursor: pointer;
+            font-size: 13px; font-weight: 700; color: #fff;
+            background: var(--orange);
+            border: 1.5px solid var(--orange);
+            transition: background 0.18s, transform 0.15s, box-shadow 0.18s;
+            white-space: nowrap; flex-shrink: 0;
+        }
+        .top-login-btn:hover {
+            background: var(--orange-deep); border-color: var(--orange-deep);
+            box-shadow: 0 4px 14px rgba(242,101,34,0.35);
+            transform: translateY(-1px);
+            color: #fff;
+        }
+        .top-login-btn i { font-size: 17px; }
+
+        /* ───── USER DROPDOWN ───── */
+        .user-dropdown-btn { position: relative; }
+        .user-dropdown {
+            display: none; position: absolute; top: calc(100% + 8px); right: 0;
+            background: var(--white); border: 1px solid var(--line);
+            border-radius: 14px; min-width: 190px;
+            box-shadow: var(--shadow-lg); z-index: 600; overflow: hidden;
+            animation: dropIn 0.18s ease;
+        }
+        @keyframes dropIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+        .user-dropdown.open { display: block; }
+        .user-dropdown-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 16px; font-size: 13.5px; font-weight: 600;
+            color: var(--stone); transition: background 0.15s, color 0.15s;
+        }
+        .user-dropdown-item:hover { background: var(--warm-100); color: var(--orange); }
+        .user-dropdown-item.danger:hover { background: #fff5f5; color: #e53935; }
+        .user-dropdown-item i { font-size: 16px; width: 18px; text-align: center; }
+        .user-dropdown-divider { height: 1px; background: var(--line); margin: 4px 0; }
+
+        .cart-badge {
+            position: absolute; top: 5px; right: 8px;
+            background: var(--orange); color: #fff;
+            font-size: 10px; font-weight: 700;
+            min-width: 17px; height: 17px; border-radius: 999px;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 4px; border: 2px solid var(--white);
+        }
+
+        /* ───── NAVBAR ───── */
+        .navbar { background: var(--white); border-bottom: 1px solid var(--line); padding: 0 32px; display: flex; }
+        .nav-link {
+            padding: 14px 20px; font-size: 13px; font-weight: 600;
+            color: var(--ash); border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s; letter-spacing: 0.02em;
+        }
+        .nav-link.active { color: var(--orange); border-bottom-color: var(--orange); }
+        .nav-link:hover { color: var(--charcoal); }
+
+        /* ───── HERO ───── */
+        .hero {
+            background: #1a1612;
+            padding: 60px 48px 60px; position: relative; overflow: hidden;
+            min-height: 420px;
+        }
+
+        /* ── Slideshow layer ── */
+        .hero-slides {
+            position: absolute; inset: 0; z-index: 0;
+        }
+        .hero-slide {
+            position: absolute; inset: 0;
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            opacity: 0;
+            transition: opacity 1.4s cubic-bezier(0.4,0,0.2,1);
+        }
+        .hero-slide.active {
+            opacity: 1;
+        }
+        /* Overlay gradients trên ảnh */
+        .hero-slide::after {
+            content: '';
+            position: absolute; inset: 0;
+            background:
+                linear-gradient(to right, rgba(20,14,10,0.80) 0%, rgba(20,14,10,0.40) 40%, rgba(20,14,10,0.10) 100%),
+                linear-gradient(to top,   rgba(20,14,10,0.40) 0%, transparent 45%);
+        }
+
+        /* Chấm điều hướng */
+        .hero-dots {
+            position: absolute; bottom: 18px; left: 48px;
+            display: flex; gap: 7px; z-index: 3;
+        }
+        .hero-dot {
+            width: 6px; height: 6px; border-radius: 999px;
+            background: rgba(255,255,255,0.35);
+            cursor: pointer;
+            transition: all 0.35s ease;
+        }
+        .hero-dot.active {
+            background: var(--orange);
+            width: 22px;
+        }
+
+        /* Tên món hiển thị góc phải dưới hero */
+        .hero-slide-label {
+            position: absolute; bottom: 18px; right: 48px;
+            z-index: 3; text-align: right;
+            opacity: 0; transition: opacity 0.6s ease 0.4s;
+            pointer-events: none;
+        }
+        .hero-slide-label.visible { opacity: 1; }
+        .hero-slide-label-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 18px; font-weight: 700; color: #fff;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+            display: flex; align-items: center; gap: 7px;
+        }
+        .hero-slide-label-stars {
+            font-size: 11px; color: #f59e0b;
+            margin-top: 2px; letter-spacing: 0.5px;
+        }
+        .hero-slide-label-rank {
+            background: var(--orange); color: #fff;
+            font-size: 10px; font-weight: 800;
+            padding: 2px 8px; border-radius: 999px;
+        }
+
+        .hero::before {
+            content: ''; position: absolute; inset: 0; z-index: 1;
+            background:
+                radial-gradient(ellipse 55% 90% at 75% 50%, rgba(242,101,34,0.12) 0%, transparent 65%),
+                radial-gradient(ellipse 35% 60% at 5% 100%, rgba(242,101,34,0.06) 0%, transparent 60%);
+        }
+        .hero-deco { position: absolute; right: -60px; top: -60px; width: 320px; height: 320px; border-radius: 50%; border: 1px solid rgba(242,101,34,0.1); }
+        .hero-deco2 { position: absolute; right: 40px; top: 20px; width: 180px; height: 180px; border-radius: 50%; border: 1px solid rgba(242,101,34,0.07); }
+        .hero-inner {
+            position: relative; z-index: 1; display: flex; align-items: center;
+            justify-content: space-between; gap: 48px; max-width: 1300px; margin: 0 auto;
+        }
+        .hero-text { flex: 1; min-width: 0; }
+        .hero-eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(242,101,34,0.15); border: 1px solid rgba(242,101,34,0.25);
+            border-radius: 999px; padding: 5px 16px; font-size: 11px; font-weight: 700;
+            color: #ff9c6e; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 18px;
+        }
+        .hero h1 {
+            font-family: 'Cormorant Garamond', serif; font-size: 54px; font-weight: 700;
+            color: #fff; line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 12px;
+        }
+        .hero h1 em { color: var(--orange); font-style: italic; }
+        .hero-sub {
+            color: rgba(255,255,255,0.42); font-size: 12.5px;
+            letter-spacing: 0.1em; text-transform: uppercase;
+        }
+        .hero-pills { display: none; }
+        .hero-pill {
+            padding: 10px 22px; border-radius: 12px; font-size: 13px; font-weight: 700;
+            border: 1.5px solid rgba(255,255,255,0.14); color: rgba(255,255,255,0.72);
+            background: rgba(255,255,255,0.06); cursor: pointer; transition: all 0.22s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .hero-pill:hover { border-color: var(--orange); color: var(--orange); background: var(--orange-glow); }
+        .hero-pill.active { background: var(--orange); color: #fff; border-color: var(--orange); box-shadow: var(--shadow-orange); }
+        .hero-stats { display: flex; gap: 14px; flex-shrink: 0; align-items: center; }
+        .stat-card {
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px; padding: 18px 22px; text-align: center; min-width: 86px;
+            backdrop-filter: blur(12px); transition: background 0.2s;
+        }
+        .stat-card:hover { background: rgba(255,255,255,0.1); }
+        .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 34px; font-weight: 700; color: var(--orange); line-height: 1; margin-bottom: 5px; }
+        .stat-lbl { font-size: 10px; color: rgba(255,255,255,0.42); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+
+        /* ───── PAGE LAYOUT ───── */
+        .page-layout {
+            display: grid; grid-template-columns: 280px 1fr; gap: 0;
+            max-width: 1400px; margin: 0 auto; padding: 32px 24px 80px; align-items: start;
+        }
+
+        /* ───── SIDEBAR ───── */
+        .sidebar { position: sticky; top: calc(var(--header-h) + 20px); padding-right: 24px; }
+        .sidebar-section-title {
+            font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+            text-transform: uppercase; color: var(--mist); padding: 0 4px; margin-bottom: 12px;
+        }
+        .cat-nav {
+            display: flex; flex-direction: column;
+            gap: 6px; margin-bottom: 24px;
+        }
+        .cat-btn {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 16px; border-radius: 16px;
+            cursor: pointer; background: transparent; border: none;
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 600;
+            color: var(--ash); text-align: left; transition: all 0.2s;
+            position: relative; width: 100%;
+        }
+        .cat-btn:hover { background: var(--warm-100); color: var(--charcoal); }
+        .cat-btn.active { background: var(--orange-soft); color: var(--orange); }
+        .cat-btn.active::before {
+            content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+            width: 3px; height: 28px; background: var(--orange); border-radius: 0 4px 4px 0;
+        }
+        .cat-icon {
+            width: 42px; height: 42px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0; background: var(--cream);
+            transition: background 0.2s;
+        }
+        .cat-btn.active .cat-icon { background: var(--orange-glow); }
+        .cat-btn-right {
+            margin-left: auto; font-size: 12px; font-weight: 700;
+            background: var(--cream); color: var(--ash);
+            padding: 3px 10px; border-radius: 999px; flex-shrink: 0;
+        }
+        .cat-btn.active .cat-btn-right { background: var(--orange-glow); color: var(--orange); }
+        .sidebar-promo {
+            background: linear-gradient(135deg, var(--orange) 0%, var(--orange-deep) 100%);
+            border-radius: 20px; padding: 22px 20px; color: #fff; box-shadow: var(--shadow-orange);
+        }
+        .sidebar-promo-icon { font-size: 32px; margin-bottom: 10px; }
+        .sidebar-promo h4 { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+        .sidebar-promo p { font-size: 13px; opacity: 0.85; line-height: 1.55; }
+
+        /* ───── CONTENT AREA ───── */
+        .content-area { min-width: 0; }
+        .section-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+        .section-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--orange); margin-bottom: 4px; }
+        .section-title { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 700; color: var(--charcoal); line-height: 1.1; }
+        .section-count { font-size: 13px; color: var(--ash); font-weight: 500; }
+        .tab-content-panel { display: none; }
+        .tab-content-panel.active { display: block; }
+
+        /* ───── MENU GRID ───── */
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 20px; }
+
+        /* ───── MENU CARD ───── */
+        .menu-card {
+            background: var(--white); border-radius: 20px; border: 1px solid var(--line);
+            overflow: hidden; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), box-shadow 0.3s ease, border-color 0.3s;
+            position: relative; animation: fadeUp 0.45s ease both;
+            display: flex; flex-direction: column;
+        }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-grid .menu-card:nth-child(1)  { animation-delay: 0.04s; }
+        .menu-grid .menu-card:nth-child(2)  { animation-delay: 0.08s; }
+        .menu-grid .menu-card:nth-child(3)  { animation-delay: 0.12s; }
+        .menu-grid .menu-card:nth-child(4)  { animation-delay: 0.16s; }
+        .menu-grid .menu-card:nth-child(5)  { animation-delay: 0.20s; }
+        .menu-grid .menu-card:nth-child(6)  { animation-delay: 0.24s; }
+        .menu-grid .menu-card:nth-child(n+7){ animation-delay: 0.28s; }
+        .menu-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: rgba(242,101,34,0.2); }
+        .menu-card-img { position: relative; width: 100%; height: 190px; overflow: hidden; background: var(--cream); }
+        .menu-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s ease; }
+        .menu-card:hover .menu-card-img img { transform: scale(1.08); }
+        .card-img-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(242,101,34,0.65) 0%, transparent 55%); opacity: 0; transition: opacity 0.3s; }
+        .menu-card:hover .card-img-overlay { opacity: 1; }
+        .menu-card-body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+        .menu-card-name { font-weight: 700; font-size: 15px; color: var(--charcoal); margin-bottom: 5px; line-height: 1.35; letter-spacing: -0.01em; }
+        .menu-card-desc { font-size: 12.5px; color: var(--ash); line-height: 1.55; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+        .menu-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+        .menu-card-price { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 700; color: var(--orange); }
+        .card-actions { display: flex; align-items: center; gap: 8px; }
+        .qty-stepper { display: flex; align-items: center; height: 36px; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--snow); }
+        .qty-btn { width: 30px; height: 100%; border: none; background: transparent; cursor: pointer; font-size: 16px; color: var(--stone); display: flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s; }
+        .qty-btn:hover { background: var(--warm-100); color: var(--orange); }
+        .qty-val { min-width: 26px; text-align: center; font-weight: 700; font-size: 13.5px; color: var(--charcoal); display: flex; align-items: center; justify-content: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+        .btn-add { height: 36px; padding: 0 14px; background: var(--orange); color: #fff; border: none; border-radius: 10px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.15s, box-shadow 0.2s; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+        .btn-add:hover { background: var(--orange-deep); box-shadow: var(--shadow-orange); transform: translateY(-1px); }
+        .btn-add:active { transform: scale(0.97); }
+        /* ── Rating on card ── */
+        .menu-card-rating { display:flex; align-items:center; gap:5px; margin-bottom:10px; }
+        .rating-stars-display { font-size:13px; color:#d1d5db; letter-spacing:1px; }
+        .rating-stars-display.has-rating { color:#f59e0b; }
+        .rating-count-display { font-size:11px; color:#9ca3af; }
+        /* ── Rating Modal ── */
+        #ratingModal { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; }
+        #ratingModal.open { display:flex; }
+        .rating-modal-box { background:#fff; border-radius:16px; width:90%; max-width:480px; max-height:80vh; overflow-y:auto; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+        .rating-modal-title { font-size:18px; font-weight:700; margin-bottom:4px; color:#1c1c1e; }
+        .rating-modal-avg { display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+        .rating-modal-avg .big-star { font-size:36px; color:#f59e0b; }
+        .rating-modal-avg .avg-num { font-size:28px; font-weight:800; color:#1c1c1e; }
+        .rating-modal-avg .avg-count { font-size:13px; color:#6b7280; }
+        .review-item { border-top:1px solid #f3f4f6; padding:12px 0; }
+        .review-item-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+        .review-item-name { font-weight:600; font-size:14px; color:#1c1c1e; }
+        .review-item-stars { color:#f59e0b; font-size:13px; }
+        .review-item-time { font-size:11px; color:#9ca3af; }
+        .review-item-text { font-size:13px; color:#374151; margin-bottom:4px; }
+        .review-item-reply { font-size:12px; color:#ea580c; background:#fff7ed; border-left:3px solid #ea580c; padding:6px 10px; border-radius:4px; margin-top:6px; }
+        .no-review { text-align:center; padding:30px 0; color:#9ca3af; font-size:14px; }
+        .rating-modal-close { float:right; background:none; border:none; font-size:22px; cursor:pointer; color:#6b7280; margin-top:-4px; }
+
+        /* ═══ CART SIDEBAR ═══ */
+        .cart-overlay { position: fixed; inset: 0; background: rgba(26,22,18,0.5); z-index: 900; display: none; backdrop-filter: blur(6px); }
+        .cart-overlay.active { display: block; }
+        #cartSidebar {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            width: 460px;
+            max-width: 95vw;
+            height: 88vh;
+            max-height: 820px;
+            background: var(--white);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            border-radius: 20px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.22);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.34,1.56,.64,1);
+        }
+        #cartSidebar.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .cart-header { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; background: var(--white); flex-shrink: 0; }
+        .cart-header-left { display: flex; align-items: center; gap: 10px; }
+        .cart-header h3 { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 700; color: var(--charcoal); }
+        .cart-header h3 span { color: var(--orange); }
+        .cart-count-pill { background: var(--orange); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+        .close-cart-btn { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; background: var(--cream); border: 1px solid var(--line); color: var(--stone); font-size: 15px; transition: all 0.2s; }
+        .close-cart-btn:hover { background: var(--warm-100); color: var(--orange); transform: rotate(90deg); }
+        .cart-select-bar { padding: 10px 22px; background: var(--warm-50); border-bottom: 1px solid var(--line); display: none; align-items: center; justify-content: space-between; flex-shrink: 0; }
+        .cart-select-bar-left { display: flex; align-items: center; gap: 10px; }
+        .cb { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--line); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.18s; }
+        .cb.checked { background: var(--orange); border-color: var(--orange); }
+        .cb.checked::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 800; }
+        .cb.indeterm { background: var(--warm-100); border-color: var(--orange); }
+        .cb.indeterm::after { content: '−'; color: var(--orange); font-size: 14px; font-weight: 800; }
+        .sel-all-label { font-size: 13px; font-weight: 600; color: var(--stone); cursor: pointer; }
+        .sel-summary { font-size: 12px; color: var(--ash); }
+        .btn-del-sel { font-size: 12px; font-weight: 600; color: var(--orange); cursor: pointer; padding: 5px 12px; border-radius: 8px; border: 1.5px solid rgba(242,101,34,0.25); background: var(--orange-soft); transition: all 0.18s; display: none; align-items: center; gap: 4px; }
+        .btn-del-sel:hover { background: var(--orange); color: #fff; }
+        .btn-del-sel.show { display: inline-flex; }
+        .cart-body { flex-shrink: 0; padding: 14px 16px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+        .cart-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 240px; gap: 10px; color: var(--ash); }
+        .cart-empty-ico { width: 72px; height: 72px; background: var(--warm-50); border: 1px solid var(--line); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 4px; }
+        .cart-empty p { font-size: 14px; font-weight: 700; color: var(--charcoal); }
+        .cart-empty small { font-size: 12px; }
+        .cart-item-row { display: flex; align-items: center; gap: 11px; padding: 12px 13px; border-radius: 16px; margin-bottom: 8px; border: 1.5px solid transparent; background: var(--snow); transition: border-color 0.2s, background 0.2s; }
+        .cart-item-row:hover { border-color: rgba(242,101,34,0.2); }
+        .cart-item-row.selected { border-color: var(--orange); background: var(--warm-50); }
+        .ci-img { width: 52px; height: 52px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: var(--cream); display: flex; align-items: center; justify-content: center; }
+        .ci-img img { width: 100%; height: 100%; object-fit: cover; }
+        .ci-img-placeholder { font-size: 22px; }
+        .ci-info { flex: 1; min-width: 0; }
+        .ci-name { font-weight: 700; font-size: 13.5px; color: var(--charcoal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+        .ci-unit { font-size: 11.5px; color: var(--ash); margin-bottom: 7px; }
+        .ci-stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; height: 28px; background: var(--white); }
+        .ci-btn { width: 26px; height: 100%; border: none; background: transparent; cursor: pointer; font-size: 14px; color: var(--stone); display: flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s; }
+        .ci-btn:hover { background: var(--warm-100); color: var(--orange); }
+        .ci-val { min-width: 26px; text-align: center; font-weight: 700; font-size: 13px; color: var(--charcoal); border-left: 1px solid var(--line); border-right: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+        .ci-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+        .ci-subtotal { font-family: 'Cormorant Garamond', serif; font-size: 17px; font-weight: 700; color: var(--orange); }
+        .ci-del { color: var(--ash); cursor: pointer; font-size: 13px; padding: 4px; border-radius: 6px; transition: color 0.2s, background 0.2s; }
+        .ci-del:hover { color: var(--orange); background: var(--orange-soft); }
+        /* ── Voucher list cards ── */
+.voucher-card {
+    border: 1.5px dashed #f4a444;
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    cursor: pointer;
+    transition: background .18s, border-color .18s;
+    display: flex; align-items: center; gap: 10px;
+}
+.voucher-card:hover { background: #fff8f0; border-color: var(--orange); }
+.voucher-card-code {
+    font-weight: 800; font-size: 13px; color: var(--orange);
+    letter-spacing: .5px; flex-shrink: 0;
+    background: #fff3e6; border-radius: 6px; padding: 3px 8px;
+}
+.voucher-card-info { flex:1; }
+.voucher-card-info .vc-desc { font-size: 12px; font-weight: 600; color: var(--charcoal); }
+.voucher-card-info .vc-cond { font-size: 11px; color: var(--ash); margin-top:2px; }
+.voucher-card-info .vc-exp  { font-size: 11px; color: #e53935; margin-top:2px; }
+.voucher-card-apply {
+    font-size: 11.5px; font-weight: 700; color: var(--orange);
+    border: 1.5px solid var(--orange); border-radius: 7px;
+    padding: 4px 10px; flex-shrink: 0;
+    background: transparent; transition: background .18s, color .18s;
+}
+.voucher-card:hover .voucher-card-apply { background: var(--orange); color:#fff; }
+
+        /* ───── VOUCHER SECTION ───── */
+        .voucher-section {
+            margin: 0 18px 10px;
+            padding: 12px 14px;
+            background: #fff8f0;
+            border: 1.5px dashed #f4a444;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        .voucher-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .voucher-icon { font-size: 18px; }
+        .voucher-input-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            outline: none;
+            transition: border .2s;
+        }
+        .voucher-input-row input:focus { border-color: var(--orange); }
+        .voucher-input-row button {
+            padding: 8px 14px;
+            background: var(--orange);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .2s;
+        }
+        .voucher-input-row button:hover { background: var(--orange-deep); }
+        .voucher-msg {
+            margin: 6px 0 0 26px;
+            font-size: 12px;
+        }
+        .voucher-msg.error   { color: #e53935; }
+        .voucher-msg.success { color: #43a047; }
+        .voucher-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .badge-icon { font-size: 20px; }
+        .badge-info { flex: 1; line-height: 1.3; }
+        .badge-info strong { font-size: 14px; color: #2e7d32; letter-spacing: .5px; }
+        .badge-info small  { display: block; font-size: 12px; color: #777; }
+        .btn-remove-ma {
+            background: none;
+            border: 1.5px solid #ccc;
+            border-radius: 50%;
+            width: 26px; height: 26px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+            transition: all .2s;
+        }
+        .btn-remove-ma:hover { border-color: #e53935; color: #e53935; }
+
+        /* ───── ORDER SUMMARY ───── */
+        .order-summary {
+            margin: 0 18px 0;
+            border-top: 1px solid var(--line);
+            padding-top: 10px;
+            flex-shrink: 0;
+        }
+        .order-summary .summary-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--ash);
+            margin-bottom: 5px;
+        }
+        .order-summary .discount-row { color: #e53935; }
+        .order-summary .discount-amount { font-weight: 700; }
+
+        /* ───── CHECKOUT FORM ───── */
+        .checkout-form { padding: 14px 18px; background: var(--warm-50); border-top: 1px solid var(--line); flex-shrink: 0; }
+        .cf-title { font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 700; color: var(--charcoal); margin-bottom: 0; display: flex; align-items: center; gap: 7px; }
+        .cf-title i { color: var(--orange); }
+        .cf-row { display: flex; gap: 10px; }
+        .cf-group { flex: 1; margin-bottom: 8px; }
+        .cf-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ash); display: block; margin-bottom: 4px; }
+        .form-control { width: 100%; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 10px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; color: var(--charcoal); background: var(--white); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+        .form-control:focus { border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-glow); }
+        .form-control::placeholder { color: var(--mist); }
+        .ht-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .ht-opt { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--stone); background: var(--white); transition: all 0.18s; }
+        .ht-opt i { font-size: 16px; }
+        .ht-opt.active { border-color: var(--orange); background: var(--orange-soft); color: var(--orange); }
+
+        /* ───── CART FOOTER ───── */
+        .cart-footer { padding: 14px 18px 20px; background: var(--white); border-top: 1px solid var(--line); flex-shrink: 0; }
+        .total-block { margin-bottom: 12px; }
+        .total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .total-label { font-size: 12.5px; color: var(--ash); font-weight: 500; }
+        .total-sub { font-size: 13px; font-weight: 600; color: var(--charcoal); }
+        .total-divider { height: 1px; background: var(--line); margin: 8px 0; }
+        .total-final { display: flex; justify-content: space-between; align-items: center; }
+        .total-final-label { font-size: 14px; font-weight: 700; color: var(--charcoal); }
+        .total-amount { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 700; color: var(--orange); }
+        .total-note { font-size: 11.5px; color: var(--ash); text-align: center; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .total-note i { color: var(--orange); }
+        .btn-checkout { width: 100%; background: linear-gradient(135deg, var(--orange) 0%, var(--orange-deep) 100%); color: #fff; border: none; padding: 14px; border-radius: 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s; box-shadow: var(--shadow-orange); display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-checkout:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(242,101,34,0.4); }
+        .btn-checkout:active { transform: scale(0.99); }
+        .btn-checkout:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+        .co-badge { background: rgba(255,255,255,0.22); border-radius: 999px; padding: 2px 10px; font-size: 11.5px; }
+
+        /* ═══ ORDER PANEL ═══ */
+        .cart-tabs { display: flex; border-bottom: 1px solid var(--line); flex-shrink: 0; background: var(--white); }
+        .cart-tab-btn {
+            flex: 1; padding: 13px 10px; border: none; background: transparent;
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600;
+            color: var(--ash); cursor: pointer; position: relative;
+            transition: color 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .cart-tab-btn.active { color: var(--orange); }
+        .cart-tab-btn.active::after {
+            content: ''; position: absolute; bottom: 0; left: 16px; right: 16px;
+            height: 2.5px; background: var(--orange); border-radius: 2px 2px 0 0;
+        }
+        .cart-tab-btn i { font-size: 16px; }
+        
+        .order-list-body { flex: 1; overflow-y: auto; padding: 12px 14px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; min-height: 0; }
+
+        /* ── Lookup form ── */
+        .order-lookup { padding: 16px 18px; border-bottom: 1px solid var(--line); flex-shrink: 0; background: var(--warm-50); }
+        .order-lookup-title { font-size: 12px; font-weight: 700; color: var(--ash); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
+        .lookup-row { display: flex; gap: 8px; }
+        .lookup-input { flex: 1; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; color: var(--charcoal); background: var(--white); outline: none; transition: border-color .2s, box-shadow .2s; }
+        .lookup-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-glow); }
+        .lookup-input::placeholder { color: var(--mist); }
+        .lookup-btn { background: var(--orange); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+        .lookup-btn:hover { background: var(--orange-deep); }
+
+        /* ── Status tab bar ── */
+        .status-tab-bar { display: flex; gap: 4px; padding: 10px 14px; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; border-bottom: 1px solid var(--line); background: var(--white); }
+        .status-tab-bar::-webkit-scrollbar { display: none; }
+        .stab { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 12px; font-weight: 700; color: var(--ash); background: var(--white); cursor: pointer; white-space: nowrap; transition: all .18s; display: flex; align-items: center; gap: 5px; }
+        .stab:hover { border-color: var(--orange); color: var(--orange); }
+        .stab.active { background: var(--orange); color: #fff; border-color: var(--orange); }
+        .stab-count { background: rgba(0,0,0,.1); border-radius: 999px; padding: 0 6px; font-size: 10px; }
+        .stab.active .stab-count { background: rgba(255,255,255,.25); }
+
+        /* ── Order list ── */
+        .order-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; gap: 8px; color: var(--ash); }
+        .order-empty-ico { font-size: 36px; margin-bottom: 4px; }
+        .order-empty p { font-size: 13.5px; font-weight: 700; color: var(--charcoal); }
+        .order-empty small { font-size: 12px; }
+
+        .order-card { background: var(--white); border: 1.5px solid var(--line); border-radius: 16px; margin-bottom: 10px; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+        .order-card:hover { border-color: rgba(242,101,34,.25); box-shadow: var(--shadow-md); }
+        .order-card-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; }
+        .order-id { font-size: 12px; font-weight: 700; color: var(--ash); }
+        .order-id span { color: var(--orange); }
+
+        /* ── Status badges ── */
+        .badge-status { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; }
+        .badge-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+        .status-pending  { background: #fff8e6; color: #b45309; }
+        .status-pending::before  { background: #f59e0b; }
+        .status-cooking  { background: #fff3e0; color: #c2410c; }
+        .status-cooking::before  { background: var(--orange); animation: pulse-dot 1.2s infinite; }
+        .status-shipping { background: #e0f2fe; color: #0369a1; }
+        .status-shipping::before { background: #38bdf8; animation: pulse-dot 1.2s infinite; }
+        .status-done     { background: #f0fdf4; color: #15803d; }
+        .status-done::before     { background: #4ade80; }
+        .status-cancelled{ background: #fef2f2; color: #b91c1c; }
+        .status-cancelled::before{ background: #f87171; }
+        @keyframes pulse-dot { 0%,100%{opacity:1}50%{opacity:.4} }
+
+        .order-card-body { padding: 0 14px 8px; }
+        .order-info-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ash); margin-bottom: 4px; }
+        .order-info-row i { color: var(--mist); font-size: 13px; width: 14px; }
+        .order-info-row strong { color: var(--charcoal); font-weight: 600; }
+        .order-card-footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px 14px;
+            border-top: 1px solid var(--line);
+            margin-top: 4px;
+        }
+        .order-card-footer-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .order-card-footer-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+        .order-total-label { font-size: 11.5px; color: var(--ash); font-weight: 500; }
+        .order-total-val { font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 700; color: var(--orange); }
+        .order-method-tag { font-size: 11px; font-weight: 600; color: var(--ash); background: var(--cream); border-radius: 6px; padding: 3px 8px; }
+
+        /* ── No-search state ── */
+        .order-intro { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 10px; color: var(--ash); text-align: center; padding: 32px 24px; }
+        .order-intro-ico { font-size: 40px; margin-bottom: 6px; }
+        .order-intro h4 { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 700; color: var(--charcoal); }
+        .order-intro p { font-size: 13px; line-height: 1.6; }
+
+        .btn-edit-order {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 11px; border-radius: 8px; border: 1.5px solid var(--orange);
+            background: var(--orange-soft); color: var(--orange);
+            font-size: 12px; font-weight: 700; cursor: pointer;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background .18s, color .18s;
+        }
+        .btn-edit-order:hover { background: var(--orange); color: #fff; }
+
+        .btn-cancel-order {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 11px; border-radius: 8px; border: 1.5px solid #f87171;
+            background: #fef2f2; color: #b91c1c;
+            font-size: 12px; font-weight: 700; cursor: pointer;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background .18s, color .18s;
+        }
+        .btn-cancel-order:hover { background: #f87171; color: #fff; }
+
+        /* ── ORDER ITEMS LIST ── */
+        .order-items-list {
+            padding: 8px 14px 4px;
+            display: flex; flex-direction: column; gap: 6px;
+            border-bottom: 1px solid var(--line);
+        }
+        .order-item-row {
+            display: flex; align-items: center; gap: 10px;
+        }
+        .order-item-img {
+            width: 44px; height: 44px; border-radius: 10px; object-fit: cover;
+            border: 1px solid var(--line); flex-shrink: 0; background: var(--cream);
+        }
+        .order-item-info { flex: 1; min-width: 0; }
+        .order-item-name { font-size: 12.5px; font-weight: 600; color: var(--stone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .order-item-qty  { font-size: 11px; color: var(--ash); margin-top: 2px; }
+        .order-item-price { font-size: 13px; font-weight: 700; color: var(--orange); flex-shrink: 0; }
+
+        /* ── CONFIRM RECEIVED BUTTON ── */
+        .btn-confirm-received {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 10px;
+            background: #16a34a; color: #fff; border: none;
+            font-size: 13px; font-weight: 700; cursor: pointer;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background .18s, transform .15s;
+            width: 100%;
+            justify-content: center;
+        }
+        .btn-confirm-received:hover { background: #15803d; transform: translateY(-1px); }
+
+        /* ── REVIEW SECTION ── */
+        .review-section {
+            padding: 12px 14px;
+            border-top: 1px solid var(--line);
+            background: var(--warm-50);
+            border-radius: 0 0 16px 16px;
+        }
+        .review-title { font-size: 13px; font-weight: 700; color: var(--charcoal); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .star-row { display: flex; gap: 5px; margin-bottom: 10px; }
+        .star-btn {
+            font-size: 26px; cursor: pointer; background: none; border: none;
+            line-height: 1; transition: transform .15s;
+            color: #d1d5db;
+        }
+        .star-btn.active { color: #f59e0b; }
+        .star-btn:hover { transform: scale(1.2); }
+        .review-note {
+            width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
+            padding: 8px 12px; font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 12.5px; color: var(--charcoal); resize: none;
+            background: var(--white); outline: none;
+            transition: border-color .2s;
+        }
+        .review-note:focus { border-color: var(--orange); }
+        .btn-submit-review {
+            margin-top: 8px; width: 100%; padding: 9px;
+            background: var(--orange); color: #fff; border: none; border-radius: 10px;
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700;
+            cursor: pointer; transition: background .18s;
+        }
+        .btn-submit-review:hover { background: var(--orange-deep); }
+        .review-done { text-align: center; font-size: 13px; color: #16a34a; font-weight: 600; padding: 6px 0; }
+
+        .edit-modal-backdrop {
+            position: fixed; inset: 0; background: rgba(26,22,18,0.55);
+            z-index: 1100; display: none; align-items: center; justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .edit-modal-backdrop.active { display: flex; }
+        .edit-modal {
+            background: var(--white); border-radius: 20px; padding: 28px 26px;
+            width: 90%; max-width: 420px; box-shadow: var(--shadow-lg);
+            animation: fadeUp .3s ease;
+        }
+        .edit-modal-title {
+            font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 700;
+            color: var(--charcoal); margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+        }
+        .edit-modal-title i { color: var(--orange); }
+        .edit-modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+        .btn-modal-save {
+            flex: 1; background: var(--orange); color: #fff; border: none;
+            border-radius: 12px; padding: 12px; font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background .2s;
+        }
+        .btn-modal-save:hover { background: var(--orange-deep); }
+        .btn-modal-cancel {
+            padding: 12px 20px; border-radius: 12px; border: 1.5px solid var(--line);
+            background: var(--cream); color: var(--stone); font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .2s;
+        }
+        .btn-modal-cancel:hover { background: var(--warm-100); }
+
+        /* ───── MODAL YÊU CẦU ĐĂNG NHẬP ───── */
+        .login-required-backdrop {
+            display: none; position: fixed; inset: 0; z-index: 9000;
+            background: rgba(26,22,18,0.55); backdrop-filter: blur(6px);
+            align-items: center; justify-content: center;
+        }
+        .login-required-backdrop.active { display: flex; }
+        .login-required-modal {
+            background: var(--white); border-radius: 24px; padding: 40px 36px 32px;
+            max-width: 380px; width: 90%; text-align: center; position: relative;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+            animation: modalPop 0.3s cubic-bezier(.34,1.56,.64,1);
+        }
+        @keyframes modalPop { from { opacity:0; transform: scale(0.88) translateY(16px); } to { opacity:1; transform: scale(1) translateY(0); } }
+        .lrm-icon { font-size: 52px; margin-bottom: 14px; }
+        .lrm-title { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 700; color: var(--charcoal); margin-bottom: 10px; }
+        .lrm-desc { font-size: 14px; color: var(--ash); line-height: 1.6; margin-bottom: 26px; }
+        .lrm-actions { display: flex; gap: 10px; }
+        .lrm-btn-login {
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+            background: var(--orange); color: #fff; border-radius: 14px;
+            padding: 13px 10px; font-size: 14px; font-weight: 700;
+            transition: background .18s, transform .15s, box-shadow .18s;
+        }
+        .lrm-btn-login:hover { background: var(--orange-deep); transform: translateY(-2px); box-shadow: var(--shadow-orange); color: #fff; }
+        .lrm-btn-register {
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+            background: var(--cream); color: var(--stone); border: 1.5px solid var(--line);
+            border-radius: 14px; padding: 13px 10px; font-size: 14px; font-weight: 700;
+            transition: background .18s, border-color .18s, color .18s;
+        }
+        .lrm-btn-register:hover { background: var(--warm-100); border-color: var(--orange); color: var(--orange); }
+        .lrm-close {
+            position: absolute; top: 14px; right: 14px;
+            background: var(--cream); border: none; border-radius: 10px;
+            width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 14px; color: var(--ash);
+            transition: background .15s, color .15s;
+        }
+        .lrm-close:hover { background: var(--warm-100); color: var(--charcoal); }
+
+        /* ───── TOAST ───── */
+        .toast-wrap { position: fixed; bottom: 100px; right: 28px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+        .toast-item { background: var(--charcoal); color: #fff; padding: 13px 20px 13px 16px; border-radius: 14px; font-size: 13.5px; font-weight: 500; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-lg); animation: toastIn 0.35s cubic-bezier(.34,1.56,.64,1) both; border-left: 3px solid var(--orange); }
+        .toast-item i { color: var(--orange); font-size: 16px; }
+        @keyframes toastIn { from { transform: translateX(70px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes toastOut { to { transform: translateX(70px); opacity: 0; } }
+        .toast-item.removing { animation: toastOut 0.25s ease forwards; }
+
+        /* ───── RESPONSIVE ───── */
+        @media (max-width: 960px) {
+            .page-layout { grid-template-columns: 1fr; padding: 20px 16px 60px; }
+            .sidebar { position: static; padding-right: 0; margin-bottom: 24px; }
+            .cat-nav { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+            .cat-btn { width: auto; padding: 9px 14px; border-radius: 999px; }
+            .cat-btn.active::before { display: none; }
+            .cat-icon { display: none; }
+            .cat-btn-right { display: none; }
+            .sidebar-promo { display: none; }
+            .hero { padding: 48px 20px 40px; }
+            .hero h1 { font-size: 40px; }
+            .hero-stats { display: none; }
+            .topbar { padding: 0 16px; }
+            .announce-bar, .navbar { padding-left: 16px; padding-right: 16px; }
+            #cartSidebar { width: 100%; right: -100%; }
+            .menu-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 600px) {
+            .menu-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ───── MÓN YÊU THÍCH NHẤT ───── */
+        .top-rated-section {
+            background: var(--white);
+            border-bottom: 1px solid var(--line);
+            padding: 24px 48px 28px;
+        }
+        .top-rated-inner {
+            max-width: 1400px; margin: 0 auto;
+        }
+        .top-rated-header {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .top-rated-eyebrow {
+            font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+            text-transform: uppercase; color: var(--orange); margin-bottom: 4px;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .top-rated-title {
+            font-family: 'Cormorant Garamond', serif; font-size: 22px;
+            font-weight: 700; color: var(--charcoal); line-height: 1.1;
+        }
+        .top-rated-title em { color: var(--orange); font-style: italic; }
+        .top-rated-subtitle {
+            font-size: 12px; color: var(--ash); margin-top: 2px;
+        }
+        /* Grid đều — auto-fill, tối thiểu 180px mỗi card */
+        .top-rated-scroll {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+        }
+        /* ── Card ── */
+        .top-rated-card {
+            border-radius: 16px; overflow: hidden;
+            background: var(--white);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            transition: transform 0.28s cubic-bezier(.34,1.56,.64,1), box-shadow 0.28s, border-color 0.2s;
+            position: relative;
+        }
+        .top-rated-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.13);
+            border-color: rgba(242,101,34,0.32);
+        }
+        .top-rated-img-wrap {
+            width: 100%; aspect-ratio: 4 / 3;
+            overflow: hidden; position: relative;
+        }
+        .top-rated-img {
+            width: 100%; height: 100%; object-fit: cover; display: block;
+            transition: transform 0.4s ease;
+        }
+        .top-rated-card:hover .top-rated-img { transform: scale(1.08); }
+        .top-rated-img-wrap::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.25) 0%, transparent 55%);
+        }
+        .top-rated-rank {
+            position: absolute; top: 9px; left: 9px;
+            color: #fff; font-size: 12px; font-weight: 800;
+            border-radius: 8px; padding: 3px 10px; z-index: 2;
+            backdrop-filter: blur(6px);
+        }
+        .top-rated-rank.gold   { background: rgba(202,138,4,0.90); }
+        .top-rated-rank.silver { background: rgba(107,114,128,0.88); }
+        .top-rated-rank.bronze { background: rgba(154,52,18,0.88); }
+        .top-rated-body { padding: 10px 12px 13px; }
+        .top-rated-name {
+            font-size: 13px; font-weight: 700;
+            color: var(--charcoal); margin-bottom: 5px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .top-rated-stars {
+            font-size: 12px; color: #f59e0b;
+            display: flex; align-items: center; gap: 5px;
+            letter-spacing: 0.5px;
+        }
+        .top-rated-stars .tr-score {
+            color: var(--ash); font-size: 11px;
+            letter-spacing: 0; font-weight: 600;
+        }
+        #topRatedLoading {
+            font-size: 13px; color: var(--ash); padding: 12px 0;
+        }
+
+        /* ═══════════════════════════════════════════
+           MENU LAYOUT MỚI (tab phong cách + 4 cột)
+        ═══════════════════════════════════════════ */
+
+        /* Bỏ sidebar layout cũ khỏi màn chính */
+        .page-layout { display: none !important; }
+
+        /* ── Tab phong cách sticky ── */
+        .pc-tab-bar {
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            padding: 0 48px;
+            display: flex; gap: 0;
+            overflow-x: auto; scrollbar-width: none;
+            position: sticky; top: var(--header-h); z-index: 201;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .pc-tab-bar::-webkit-scrollbar { display: none; }
+        .pc-tab-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 16px 24px; font-size: 13.5px; font-weight: 700;
+            color: var(--ash); cursor: pointer; white-space: nowrap;
+            border-bottom: 2.5px solid transparent;
+            transition: color .2s, border-color .2s;
+            text-decoration: none;
+        }
+        .pc-tab-item:hover { color: var(--charcoal); }
+        .pc-tab-item.active { color: var(--orange); border-bottom-color: var(--orange); }
+
+        /* ── Filter bar sticky ── */
+        .filter-sticky {
+            background: var(--white); border-bottom: 1px solid var(--line);
+            padding: 12px 48px;
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+            position: sticky; top: calc(var(--header-h) + 55px); z-index: 200;
+        }
+
+        /* Danh mục tabs */
+        .dm-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+        .dm-tabs::-webkit-scrollbar { display: none; }
+        .dm-tab {
+            display: flex; align-items: center; gap: 6px;
+            padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+            border: 1.5px solid var(--line); background: var(--white); color: var(--ash);
+            cursor: pointer; white-space: nowrap; transition: all .18s;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .dm-tab:hover { border-color: var(--orange); color: var(--orange); }
+        .dm-tab.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+        .dm-tab-count {
+            background: var(--cream); color: var(--ash);
+            border-radius: 999px; padding: 1px 7px; font-size: 10.5px; font-weight: 700;
+        }
+        .dm-tab.active .dm-tab-count { background: rgba(255,255,255,0.28); color: #fff; }
+
+        .filter-div { width: 1px; height: 24px; background: var(--line); flex-shrink: 0; }
+
+        .sort-select {
+            padding: 7px 32px 7px 12px; border-radius: 10px; border: 1.5px solid var(--line);
+            background: var(--white); color: var(--stone); font-size: 13px; font-weight: 600;
+            font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237a7368' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 10px center;
+            transition: border-color .2s; flex-shrink: 0;
+        }
+        .sort-select:focus { border-color: var(--orange); }
+
+        .result-count {
+            margin-left: auto; font-size: 12.5px; color: var(--ash); font-weight: 500;
+            white-space: nowrap; flex-shrink: 0;
+        }
+        .result-count strong { color: var(--charcoal); font-weight: 700; }
+
+        /* ── Grid 4 cột ── */
+        .menu-section {
+            max-width: 1400px; margin: 0 auto; padding: 0 32px 80px;
+        }
+        .menu-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px; padding-top: 28px;
+        }
+        @media (max-width: 1200px) { .menu-grid-4 { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 900px)  {
+            .menu-grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .pc-tab-bar  { padding: 0 16px; }
+            .filter-sticky { padding: 10px 16px; }
+            .menu-section { padding: 0 16px 60px; }
+        }
+        @media (max-width: 560px)  { .menu-grid-4 { grid-template-columns: 1fr; } }
+
+        /* Badge phong cách trên card */
+        .card-pc-badge {
+            position: absolute; top: 10px; left: 10px; z-index: 2;
+            background: rgba(255,255,255,0.88); backdrop-filter: blur(6px);
+            border-radius: 999px; padding: 3px 10px;
+            font-size: 11px; font-weight: 700; color: var(--stone);
+        }
+
+        /* Empty state */
+        .empty-state {
+            grid-column: 1 / -1; text-align: center; padding: 80px 20px; color: var(--ash);
+        }
+        .empty-state i { font-size: 48px; display: block; margin-bottom: 14px; color: var(--mist); }
+        .empty-state p { font-size: 15px; font-weight: 600; color: var(--charcoal); margin-bottom: 6px; }
+        .empty-state small { font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+
+<!-- ANNOUNCE BAR -->
+<div class="announce-bar">
+    <span><i class="bi bi-lightning-charge-fill"></i> Miễn phí ship cho đơn từ 150.000đ</span>
+    <span><i class="bi bi-geo-alt-fill"></i> 51 Lý Tự Trọng, TP. Vinh</span>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="logo">
+        <div class="logo-mark">S</div>
+        Sa<span class="accent">vora</span>
+    </div>
+    <div class="search-wrapper">
+        <input type="text" placeholder="Tìm món ăn yêu thích của bạn...">
+        <button class="search-btn"><i class="bi bi-search"></i></button>
+    </div>
+    <div class="top-actions">
+        <div class="top-icon-btn" onclick="toggleCart()">
+            <i class="bi bi-bag"></i>
+            <span>Giỏ hàng</span>
+            <span class="cart-badge" id="cartCount">0</span>
+        </div>
+        <div class="top-icon-btn" onclick="openOrdersPanel()">
+            <i class="bi bi-receipt"></i>
+            <span>Đơn hàng</span>
+        </div>
+        
+           <th:block th:if="${session.taikhoan != null}">
+                <div class="top-icon-btn user-dropdown-btn" onclick="toggleUserMenu()">
+                    <i class="bi bi-person-circle"></i>
+                    <span>[[${session.taikhoan.hoTen}]]</span>
+                    <i class="bi bi-chevron-down" style="font-size:12px;opacity:0.6;"></i>
+                    <div class="user-dropdown" id="userDropdown">
+                        <a th:href="@{/taikhoan}" class="user-dropdown-item">
+                            <i class="bi bi-person"></i> Tài khoản
+                        </a>
+                        <a th:href="@{/taikhoan?tab=donhang}" class="user-dropdown-item">
+                            <i class="bi bi-clock-history"></i> Lịch sử đơn hàng
+                        </a>
+                        <div class="user-dropdown-divider"></div>
+                        <a th:href="@{/logout}" class="user-dropdown-item danger">
+                            <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                        </a>
+                    </div>
+                </div>
+            </th:block>
+			<th:block th:if="${session.taikhoan == null}">
+			    <a th:href="@{/login}" class="top-login-btn">
+			        <i class="bi bi-person"></i>
+			        <span>Đăng nhập</span>
+			    </a>
+			</th:block>
+        
+    </div>
+</div>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <a th:href="@{/home}" class="nav-link active">Trang chủ</a>
+    <a href="#tab-starters" class="nav-link">Thực đơn</a>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+    
+    <div class="hero-slides" id="heroSlides"></div>
+    <div class="hero-dots"   id="heroDots"></div>
+    <div class="hero-slide-label" id="heroSlideLabel">
+        <div class="hero-slide-label-name">
+            <span class="hero-slide-label-rank" id="heroLabelRank">🥇</span>
+            <span id="heroLabelName">—</span>
+        </div>
+        <div class="hero-slide-label-stars" id="heroLabelStars">⭐⭐⭐⭐⭐ 5.0</div>
+    </div>
+    <div class="hero-deco" style="z-index:2;"></div>
+    <div class="hero-deco2" style="z-index:2;"></div>
+    <div class="hero-inner" style="position:relative;z-index:2;">
+        <div class="hero-text">
+            <div class="hero-eyebrow">
+                <i class="bi bi-stars"></i>
+                Savora · TP. Vinh
+            </div>
+            <h1>Thực Đơn<br><em>Tinh Hoa</em></h1>
+            <p class="hero-sub">Khám phá hương vị đặc sắc mỗi ngày</p>
+
+        </div>
+        <div class="hero-stats">
+            <div class="stat-card">
+                <div class="stat-num" th:text="${tongMonAn}">0</div>
+                <div class="stat-lbl">Món ăn</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" th:text="${#lists.size(danhSachPC)}"></div>
+                <div class="stat-lbl">Phong cách</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-num" th:text="${#lists.size(listDanhMuc)}"></div>
+                <div class="stat-lbl">Danh mục</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="topRatedScroll" style="display:none;">
+    <span id="topRatedLoading"></span>
+</div>
+
+<!-- TAB PHONG CÁCH -->
+<div class="pc-tab-bar" id="pcTabBar">
+    <th:block th:each="pc : ${danhSachPC}">
+        <th:block th:if="${pc.trangThai == 1}">
+            <a th:href="@{/home(phongCach=${pc.maPhongCach})}"
+               th:class="${(#strings.isEmpty(param.phongCach) and pc.maPhongCach == 'Asia') or param.phongCach == pc.maPhongCach ? 'pc-tab-item active' : 'pc-tab-item'}">
+                <span th:text="${pc.icon + ' ' + pc.tenPhongCach}"></span>
+            </a>
+        </th:block>
+    </th:block>
+</div>
+
+<!-- FILTER BAR: DANH MỤC + SẮP XẾP -->
+<div class="filter-sticky" id="filterSticky">
+    <div class="dm-tabs" id="dmTabs">
+        <button class="dm-tab active" id="dm-tab-all" onclick="filterByDM('all', this)">
+            <i class="bi bi-grid-3x3-gap" style="font-size:12px;"></i> Tất cả
+        </button>
+        <th:block th:each="dm : ${listDanhMuc}">
+            <button class="dm-tab"
+                    th:id="'dm-tab-' + ${dm.danhMucId}"
+                    th:data-dm-id="${dm.danhMucId}"
+                    onclick="filterByDM(this.dataset.dmId, this)">
+                
+                    <th:block th:if="${dm.hinhAnh != null and #strings.startsWith(dm.hinhAnh, '/')}">
+						<img th:src="${dm.hinhAnh}"
+						     style="width:15px;height:15px;border-radius:50%;object-fit:cover;">
+                    </th:block>
+                    <th:block th:if="${dm.hinhAnh != null and !#strings.startsWith(dm.hinhAnh, '/')}" th:text="${dm.hinhAnh}"></th:block>
+                    <th:block th:if="${dm.hinhAnh == null or dm.hinhAnh.isEmpty()}">🍽️</th:block>
+                
+                <span th:text="${dm.tenDanhMuc}"></span>
+                <span class="dm-tab-count" th:text="${#lists.size(monAnTheoDanhMuc[dm.danhMucId])}">0</span>
+            </button>
+        </th:block>
+    </div>
+
+    <div class="filter-div"></div>
+
+    <select class="sort-select" id="sortSelect" onchange="sortMenu(this.value)">
+        <option value="default">🔥 Phổ biến nhất</option>
+        <option value="price-asc">💰 Giá thấp → cao</option>
+        <option value="price-desc">💎 Giá cao → thấp</option>
+        <option value="name-asc">🔤 Tên A → Z</option>
+    </select>
+
+    <span class="result-count">
+        Hiển thị <strong id="visibleCount">0</strong> món
+    </span>
+</div>
+
+<!-- GRID MÓN ĂN 4 CỘT -->
+<div class="menu-section">
+    <div class="menu-grid-4" id="menuGrid4">
+
+        <th:block th:each="dm : ${listDanhMuc}">
+            <th:block th:each="item : ${monAnTheoDanhMuc[dm.danhMucId]}">
+                <div class="menu-card"
+                     th:data-dm="${dm.danhMucId}"
+                     th:data-price="${item.donGia}"
+                     th:data-name="${item.tenMon}">
+
+                    <div class="card-pc-badge">
+                        <th:block th:each="pc : ${danhSachPC}">
+                            <th:block th:if="${(#strings.isEmpty(param.phongCach) and pc.maPhongCach == 'Asia') or param.phongCach == pc.maPhongCach}">
+                                <span th:text="${pc.icon + ' ' + pc.tenPhongCach}"></span>
+                            </th:block>
+                        </th:block>
+                    </div>
+
+                    <div class="menu-card-img">
+						<img th:src="${item.hinhAnh}"
+						     th:alt="${item.tenMon}"
+						     onerror="this.style.display='none'">
+                        <div class="card-img-overlay"></div>
+                    </div>
+
+                    <div class="menu-card-body">
+                        <div class="menu-card-name" th:text="${item.tenMon}"></div>
+                        <div class="menu-card-desc" th:text="${item.moTa}"></div>
+                        <div class="menu-card-rating"
+                             th:id="'rating-' + ${item.monAnId}"
+                             th:data-mon-id="${item.monAnId}"
+                             th:data-ten-mon="${item.tenMon}"
+                             onclick="event.stopPropagation(); openRatingModal(this.dataset.monId, this.dataset.tenMon)"
+                             style="cursor:pointer; margin-bottom:10px;">
+                            <span class="rating-stars-display">★★★★★</span>
+                            <span class="rating-count-display" style="font-size:11px;color:var(--ash);">Đang tải...</span>
+                        </div>
+                        <div class="menu-card-footer">
+                            <div class="menu-card-price">
+                                <span th:text="${#numbers.formatInteger(item.donGia, 3, 'COMMA')}"></span>đ
+                            </div>
+                            <button class="btn-add"
+                                    th:data-mon-id="${item.monAnId}"
+                                    th:data-ten-mon="${item.tenMon}"
+                                    th:data-don-gia="${item.donGia}"
+                                    th:data-hinh-anh="${item.hinhAnh}"
+                                    onclick="addToCart(this.dataset.monId, this.dataset.tenMon, this.dataset.donGia, this.dataset.hinhAnh)">
+                                <i class="bi bi-plus-lg"></i> Thêm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </th:block>
+        </th:block>
+
+        <div class="empty-state" id="emptyState" style="display:none;">
+            <i class="bi bi-search"></i>
+            <p>Không có món nào phù hợp</p>
+            <small>Thử chọn danh mục khác</small>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     CART SIDEBAR
+══════════════════════════════════════════════════════════════ -->
+<div id="cartSidebar">
+
+    <!-- ── Sidebar header ── -->
+    <div class="cart-header">
+        <div class="cart-header-left">
+            <h3 id="sidebarTitle">🛒 Giỏ <span>hàng</span></h3>
+            <span class="cart-count-pill" id="cartCountBadge">0</span>
+        </div>
+        <div class="close-cart-btn" onclick="toggleCart()"><i class="bi bi-x-lg"></i></div>
+    </div>
+
+    <!-- ── Tab switcher ── -->
+    <div class="cart-tabs">
+        <button class="cart-tab-btn active" id="tab-btn-cart" onclick="switchSidebarTab('cart')">
+            <i class="bi bi-bag"></i> Giỏ hàng
+        </button>
+        <button class="cart-tab-btn" id="tab-btn-orders" onclick="switchSidebarTab('orders')">
+            <i class="bi bi-receipt"></i> Đơn hàng
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         TAB 1: GIỎ HÀNG
+    ══════════════════════════════════════ -->
+    <div class="cart-tab-panel active" id="panel-cart">
+
+    <!-- Select bar -->
+    <div class="cart-select-bar" id="cartSelectBar">
+        <div class="cart-select-bar-left">
+            <div class="cb" id="cbSelectAll" onclick="toggleSelectAll()"></div>
+            <span class="sel-all-label" onclick="toggleSelectAll()">Chọn tất cả</span>
+            <span class="sel-summary" id="selSummary"></span>
+        </div>
+        <button class="btn-del-sel" id="btnDelSel" onclick="deleteSelected()">
+            <i class="bi bi-trash3"></i> Xóa
+        </button>
+    </div>
+
+    <!-- Vùng cuộn: danh sách món + form + voucher -->
+    <div id="cartScrollArea">
+    <!-- Danh sách món — scroll được -->
+    <div class="cart-body" id="cartItems">
+        <div class="cart-empty">
+            <div class="cart-empty-ico">🛒</div>
+            <p>Giỏ hàng đang trống</p>
+            <small>Thêm món ăn yêu thích của bạn!</small>
+        </div>
+    </div>
+
+    <!-- CHECKOUT FORM (thông tin đặt hàng) -->
+    <div class="checkout-form" id="checkoutForm" style="display:none">
+        <div class="cf-title" onclick="toggleOrderForm()"
+             style="cursor:pointer;justify-content:space-between;margin-bottom:0;">
+            <span><i class="bi bi-person-lines-fill"></i> Thông tin đặt hàng</span>
+            <i class="bi bi-chevron-down" id="cfChevron"
+               style="font-size:13px;color:var(--ash);transition:transform 0.2s;"></i>
+        </div>
+        <div id="cfFields" style="display:none; padding-top:10px;">
+            <div class="cf-row">
+                <div class="cf-group">
+                    <label class="cf-label">Họ tên</label>
+                    <input type="text" id="tenKhach" class="form-control" placeholder="Nguyễn Văn A">
+                </div>
+                <div class="cf-group">
+                    <label class="cf-label">Số điện thoại</label>
+                    <input type="text" id="sdt" class="form-control" placeholder="0901 234 567">
+                </div>
+            </div>
+            <div class="cf-group">
+                <label class="cf-label">Địa chỉ giao hàng</label>
+                <input type="text" id="diaChi" class="form-control" placeholder="Số nhà, đường, phường...">
+            </div>
+            <div class="ht-grid">
+                <div class="ht-opt active" id="ht-delivery" onclick="selHT('delivery')">
+                    <i class="bi bi-bicycle"></i> Giao tận nơi
+                </div>
+                <div class="ht-opt" id="ht-takeaway" onclick="selHT('takeaway')">
+                    <i class="bi bi-bag-check"></i> Đến lấy
+                </div>
+            </div>
+            <div class="cf-group">
+                <label class="cf-label">Thanh toán</label>
+                <select id="hinhThuc" class="form-control" style="font-size:12px;padding:8px 10px;">
+                    <option value="Thanh toán khi nhận hàng">COD (nhận hàng)</option>
+                    <option value="Chuyển khoản">Chuyển khoản</option>
+                </select>
+            </div>
+            <div class="cf-group">
+                <label class="cf-label">Ghi chú</label>
+                <textarea id="ghiChu" class="form-control" rows="2"
+                          placeholder="Ít cay, không lấy đũa..."
+                          style="resize:none;font-size:12px;"></textarea>
+            </div>
+        </div>
+    </div>
+
+    
+    <div id="voucherSection" style="display:none">
+
+        
+        
+		<div class="member-discount-block" id="memberDiscountBlock"
+		     th:if="${session.taikhoan != null
+		         and session.taikhoan.hangThanhVienObj != null
+		         and session.taikhoan.hangThanhVienObj.phanTramGiam > 0}">
+		    <div class="member-discount-icon">👑</div>
+		    <div class="member-discount-info">
+		        <div class="member-discount-label">KHÁCH HÀNG THÀNH VIÊN</div>
+		        <div class="member-discount-name"
+		             th:text="${session.taikhoan.hangThanhVienObj.tenHang + ' — Giảm ' + session.taikhoan.hangThanhVienObj.phanTramGiam + '% cho đơn hàng này'}">
+		        </div>
+		    </div>
+		    <div class="member-discount-pct"
+		         th:text="${'-' + session.taikhoan.hangThanhVienObj.phanTramGiam + '%'}">
+		    </div>
+		</div>
+        
+
+        
+        <div class="voucher-section" id="voucherInputArea"
+             style="">
+            <div class="voucher-input-row">
+                <span class="voucher-icon">🏷️</span>
+                <input type="text" id="maCodeInput"
+                       placeholder="Nhập hoặc chọn mã..."
+                       maxlength="50"
+                       oninput="filterVoucherList(this.value)"
+                       onkeydown="if(event.key==='Enter') applyMa()" />
+                <button type="button" onclick="applyMa()">Áp dụng</button>
+            </div>
+            <p id="voucherMsg" class="voucher-msg" style="display:none"></p>
+
+            <div id="voucherListToggle" onclick="toggleVoucherList()"
+                 style="margin-top:6px;font-size:12px;color:var(--orange);cursor:pointer;
+                        font-weight:600;display:flex;align-items:center;gap:4px;">
+                <i class="bi bi-tag"></i> Xem mã khuyến mãi hiện có
+            </div>
+            <div id="voucherList" style="margin-top:8px;display:none;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;">
+                <div id="voucher-list-content"></div>
+            </div>
+        </div>
+
+        
+		<div class="voucher-section" id="voucherApplied" style="">
+		    <div class="voucher-badge">
+		        <span class="badge-icon">✅</span>
+		        <div class="badge-info">
+		            <strong id="badgeMaCode"></strong>
+		            <small id="badgeMoTa"
+		                th:with="km=${session.khuyenMaiSession}"
+		                th:text="${km != null} ? 
+		                    (${km.loaiGiam == 'PERCENT'} ? 
+		                        'Giảm ' + ${#numbers.formatInteger(km.giaTriGiam, 0)} + '%' + 
+		                        (${km.giamToiDa != null} ? ' (tối đa ' + ${#numbers.formatInteger(km.giamToiDa, 3, 'COMMA')} + '₫)' : '')
+		                    : 'Giảm ' + ${#numbers.formatInteger(km.giaTriGiam, 3, 'COMMA')} + '₫')
+		                : ''">
+		            </small>
+		        </div>
+		        <button type="button" class="btn-remove-ma" onclick="removeMa()" title="Bỏ mã">✕</button>
+		    </div>
+		</div>
+
+        
+        <div class="order-summary" id="orderSummary">
+            <div class="summary-row discount-row" id="discountRow"
+                 style="display:none;">
+                <span>Giảm (<span id="sumMaCode"></span>):</span>
+                <span id="sumTienGiam" class="discount-amount">-0₫</span>
+            </div>
+            
+            
+			<div class="summary-row member-row" id="memberDiscountRow" style="display:none;">
+			    <span>Giảm thành viên (<span th:text="${session.taikhoan != null and session.taikhoan.hangThanhVienObj != null ?
+			        session.taikhoan.hangThanhVienObj.phanTramGiam : 0}">0</span>%):</span>
+			    <span class="member-amount" id="memberDiscountAmt">-0₫</span>
+			</div>
+            
+        </div>
+    </div>
+    
+    </div><!-- /cartScrollArea -->
+
+    <!-- CART FOOTER — luôn ở dưới cùng -->
+    <div class="cart-footer" id="cartFooter" style="display:none">
+        <div class="total-block">
+            <div class="total-row">
+                <span class="total-label">Tạm tính (<span id="selQty">0</span> món)</span>
+                <span class="total-sub" id="cartSubtotal">0đ</span>
+            </div>
+            <div class="total-divider"></div>
+            <div class="total-final">
+                <span class="total-final-label">Tổng thanh toán</span>
+                <span class="total-amount" id="cartTotal">0đ</span>
+            </div>
+        </div>
+        <p class="total-note">
+            <i class="bi bi-shield-check-fill"></i> Miễn phí ship đơn từ 150.000đ
+        </p>
+        <button class="btn-checkout" id="btnCheckout" onclick="checkout()" disabled>
+            <i class="bi bi-check2-circle"></i>
+            Đặt hàng ngay
+            <span class="co-badge" id="coBadge">0 món</span>
+        </button>
+    </div>
+
+</div><!-- /panel-cart -->
+    <!-- ══════════════════════════════════════
+         TAB 2: ĐƠN HÀNG
+    ══════════════════════════════════════ -->
+    <div class="cart-tab-panel" id="panel-orders" style="display:none">
+
+        
+        
+        <div class="order-lookup" id="orderLookupBox">
+            <div class="order-lookup-title"><i class="bi bi-search"></i> Tra cứu đơn hàng</div>
+            <div class="lookup-row">
+                <input type="text" id="lookupSdt" class="lookup-input"
+                       placeholder="Nhập số điện thoại..." maxlength="15"
+                       onkeydown="if(event.key==='Enter') lookupOrders()">
+                <button class="lookup-btn" onclick="lookupOrders()">
+                    <i class="bi bi-search"></i> Tìm
+                </button>
+            </div>
+        </div>
+        
+        
+        
+
+        <!-- Tab lọc trạng thái -->
+        <div class="status-tab-bar" id="statusTabBar" style="display:none;">
+            <button class="stab active" data-status="-1" onclick="filterStatus(-1, this)">
+                Tất cả <span class="stab-count" id="cnt-all">0</span>
+            </button>
+            <button class="stab" data-status="0" onclick="filterStatus(0, this)">
+                ⏳ Chờ XN <span class="stab-count" id="cnt-0">0</span>
+            </button>
+            <button class="stab" data-status="1" onclick="filterStatus(1, this)">
+                🍳 Chế biến <span class="stab-count" id="cnt-1">0</span>
+            </button>
+            <button class="stab" data-status="2" onclick="filterStatus(2, this)">
+                🛵 Đang giao <span class="stab-count" id="cnt-2">0</span>
+            </button>
+            <button class="stab" data-status="3" onclick="filterStatus(3, this)">
+                ✅ Xong <span class="stab-count" id="cnt-3">0</span>
+            </button>
+            <button class="stab" data-status="4" onclick="filterStatus(4, this)">
+                ❌ Hủy <span class="stab-count" id="cnt-4">0</span>
+            </button>
+        </div>
+
+        <!-- Danh sách đơn -->
+        <div class="order-list-body" id="orderListBody">
+            <div class="order-intro">
+                <div class="order-intro-ico">🧾</div>
+                <h4>Theo dõi đơn hàng</h4>
+                
+                <p>Đang tải đơn hàng của bạn...</p>
+                
+                <p>Nhập số điện thoại đã đặt hàng để xem trạng thái tất cả đơn của bạn.</p>
+                
+            </div>
+        </div>
+
+    </div><!-- /panel-orders -->
+
+</div><!-- /cartSidebar -->
+
+<!-- EDIT ORDER MODAL -->
+<div class="edit-modal-backdrop" id="editModalBackdrop" onclick="closeEditModal(event)">
+    <div class="edit-modal">
+        <div class="edit-modal-title"><i class="bi bi-pencil-square"></i> Sửa thông tin đơn hàng</div>
+        <input type="hidden" id="editDonHangId">
+        <div class="cf-group">
+            <label class="cf-label">Họ tên</label>
+            <input type="text" id="editTenKhach" class="form-control" placeholder="Nguyễn Văn A">
+        </div>
+        <div class="cf-group">
+            <label class="cf-label">Địa chỉ giao hàng</label>
+            <input type="text" id="editDiaChi" class="form-control" placeholder="Số nhà, đường, phường...">
+        </div>
+        <div class="cf-group">
+            <label class="cf-label">Hình thức</label>
+            <select id="editHinhThuc" class="form-control" style="font-size:12px; padding:8px 10px;">
+                <option value="Thanh toán khi nhận hàng">COD (nhận hàng)</option>
+                <option value="Chuyển khoản">Chuyển khoản</option>
+            </select>
+        </div>
+        <div class="cf-group">
+            <label class="cf-label">Ghi chú</label>
+            <textarea id="editGhiChu" class="form-control" rows="2" style="resize:none; font-size:12px;" placeholder="Ít cay, không lấy đũa..."></textarea>
+        </div>
+        <div class="edit-modal-actions">
+            <button class="btn-modal-cancel" onclick="closeEditModal()">Hủy</button>
+            <button class="btn-modal-save" onclick="saveEditOrder()"><i class="bi bi-check2-circle"></i> Lưu thay đổi</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL YÊU CẦU ĐĂNG NHẬP -->
+<div class="login-required-backdrop" id="loginRequiredModal" onclick="closeLoginModal(event)">
+    <div class="login-required-modal">
+        <div class="lrm-icon">🔒</div>
+        <h3 class="lrm-title">Vui lòng đăng nhập</h3>
+        <p class="lrm-desc">Bạn cần có tài khoản để thêm món vào giỏ hàng và đặt hàng.</p>
+        <div class="lrm-actions">
+            <a th:href="@{/login}" class="lrm-btn-login">
+                <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+            </a>
+            <a th:href="@{/register}" class="lrm-btn-register">
+                <i class="bi bi-person-plus"></i> Tạo tài khoản
+            </a>
+        </div>
+        <button class="lrm-close" onclick="document.getElementById('loginRequiredModal').classList.remove('active')">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+
+<script th:inline="javascript">
+    var cart = [];
+    (function () {
+        var s = [];
+        /*[# th:each="ci : ${session.cart}" th:if="${ci != null and ci.monAn != null}"]*/
+        s.push({
+            id:      /*[[${ci.monAn.monAnId}]]*/ 0,
+            name:    /*[[${ci.monAn.tenMon}]]*/ '',
+            price:   /*[[${ci.monAn.donGia != null ? ci.monAn.donGia : 0}]]*/ 0,
+            qty:     /*[[${ci.soLuong != null ? ci.soLuong : 1}]]*/ 1,
+            img:     /*[[${ci.monAn.hinhAnh != null ? ci.monAn.hinhAnh : ''}]]*/ '',
+            checked: true
+        });
+        /*[/]*/
+        cart = s;
+    })();
+
+    // ══════════════════════════════════════════════════════════════
+    // VOUCHER STATE — nạp từ session Java
+    // ══════════════════════════════════════════════════════════════
+   
+    
+	var currentDiscount = /*[[${session.currentDiscount != null ? session.currentDiscount : 0}]]*/ 0;
+
+	var memberPct = /*[[${session.taikhoan != null and session.taikhoan.hangThanhVienObj != null ?
+	    session.taikhoan.hangThanhVienObj.phanTramGiam : 0}]]*/ 0;
+    // ──────────────────────────────────────────────────────────────
+    // CẬP NHẬT TỔNG TIỀN trong cart footer (có trừ giảm giá)
+    // ──────────────────────────────────────────────────────────────
+    function recalcTotal() {
+        var sel   = cart.filter(function(i){ return i.checked; });
+        var tamTinh = sel.reduce(function(s, i){ return s + i.price * i.qty; }, 0);
+        var qty   = sel.reduce(function(s, i){ return s + i.qty; }, 0);
+
+        // Giảm mã khuyến mãi (chỉ áp khi có hàng được chọn)
+        var tienGiam = (sel.length > 0) ? currentDiscount : 0;
+
+        // Giảm thành viên (% trên tạm tính sau mã KM)
+        var memberGiam = 0;
+        if (sel.length > 0 && memberPct > 0) {
+            memberGiam = Math.round((tamTinh - tienGiam) * memberPct / 100);
+        }
+
+        var tongCuoi = Math.max(0, tamTinh - tienGiam - memberGiam);
+
+        // Cập nhật dòng "Đã chọn"
+        var e;
+        e = document.getElementById('cartSubtotal'); if (e) e.textContent = tamTinh.toLocaleString('vi-VN') + 'đ';
+        e = document.getElementById('selQty');       if (e) e.textContent = qty;
+        e = document.getElementById('coBadge');      if (e) e.textContent = qty + ' món';
+        e = document.getElementById('btnCheckout');  if (e) e.disabled = (sel.length === 0);
+
+        // Cập nhật "Tổng thanh toán" (đã trừ tất cả giảm giá)
+        e = document.getElementById('cartTotal'); if (e) e.textContent = tongCuoi.toLocaleString('vi-VN') + 'đ';
+
+        // Cập nhật dòng giảm mã trong order-summary
+        var discountRow = document.getElementById('discountRow');
+        if (discountRow) {
+            if (tienGiam > 0) {
+                discountRow.style.display = 'flex';
+                e = document.getElementById('sumTienGiam');
+                if (e) e.textContent = '-' + tienGiam.toLocaleString('vi-VN') + '₫';
+            } else {
+                discountRow.style.display = 'none';
+            }
+        }
+
+        // Cập nhật dòng giảm thành viên
+        var memberRow = document.getElementById('memberDiscountRow');
+        if (memberRow) {
+            if (memberGiam > 0) {
+                memberRow.style.display = 'flex';
+                e = document.getElementById('memberDiscountAmt');
+                if (e) e.textContent = '-' + memberGiam.toLocaleString('vi-VN') + '₫';
+            } else {
+                memberRow.style.display = 'none';
+            }
+        }
+
+        // Lưu memberGiam để checkout dùng
+        window._memberGiam = memberGiam;
+    }
+    // ──────────────────────────────────────────────────────────────
+    // ÁP MÃ GIẢM GIÁ
+    // ──────────────────────────────────────────────────────────────
+    function applyMa() {
+        if (!isLoggedIn) {
+            showVoucherMsg('Vui lòng <a href="/login" style="color:var(--orange);font-weight:700;">đăng nhập</a> để dùng mã giảm giá!', 'error');
+            return;
+        }
+        var maCode = document.getElementById('maCodeInput').value.trim();
+        if (!maCode) { showVoucherMsg('Vui lòng nhập mã giảm giá.', 'error'); return; }
+
+        var btn = document.querySelector('#voucherInputArea .voucher-input-row button');
+        btn.textContent = '...';
+        btn.disabled = true;
+
+        fetch('/cart/apply-ma', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'maCode=' + encodeURIComponent(maCode)
+        })
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+            btn.textContent = 'Áp dụng';
+            btn.disabled = false;
+
+            if (data.success) {
+                currentDiscount = data.tienGiam || 0;
+
+                // Chuyển sang badge
+                document.getElementById('voucherInputArea').style.display = 'none';
+                document.getElementById('voucherApplied').style.display   = 'block';
+                document.getElementById('badgeMaCode').textContent = data.maCode;
+                document.getElementById('badgeMoTa').textContent   = data.moTaMa || '';
+
+                // Cập nhật dòng mã trong order-summary
+                var sumMaCode = document.getElementById('sumMaCode');
+                if (sumMaCode) sumMaCode.textContent = data.maCode;
+
+                recalcTotal();
+                showToast('🎟️ Đã áp mã ' + data.maCode + '!');
+            } else {
+                showVoucherMsg(data.message || 'Mã không hợp lệ!', 'error');
+            }
+        })
+        .catch(function(){
+            btn.textContent = 'Áp dụng';
+            btn.disabled = false;
+            showVoucherMsg('Lỗi kết nối. Vui lòng thử lại!', 'error');
+        });
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // BỎ MÃ GIẢM GIÁ
+    // ──────────────────────────────────────────────────────────────
+    function removeMa() {
+        fetch('/cart/remove-ma', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: ''
+        })
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+            currentDiscount = 0;
+            document.getElementById('voucherApplied').style.display  = 'none';
+            document.getElementById('voucherInputArea').style.display = 'block';
+            document.getElementById('maCodeInput').value = '';
+            hideVoucherMsg();
+            recalcTotal();
+            showToast('Đã bỏ mã giảm giá');
+        });
+    }
+
+    function showVoucherMsg(text, type) {
+        var el = document.getElementById('voucherMsg');
+        el.innerHTML   = text;
+        el.className    = 'voucher-msg ' + type;
+        el.style.display = 'block';
+    }
+    function hideVoucherMsg() {
+        var el = document.getElementById('voucherMsg');
+        if (el) el.style.display = 'none';
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // CART PANEL
+    // ══════════════════════════════════════════════════════════════
+    function openOrdersPanel() {
+        document.getElementById('cartSidebar').classList.add('active');
+        document.getElementById('cartOverlay').classList.add('active');
+        switchSidebarTab('orders');
+    }
+
+    
+    function toggleCart() {
+        document.getElementById('cartSidebar').classList.toggle('active');
+        document.getElementById('cartOverlay').classList.toggle('active');
+    }
+
+    function switchSidebarTab(tab) {
+        var panelCart   = document.getElementById('panel-cart');
+        var panelOrders = document.getElementById('panel-orders');
+        var btnCart     = document.getElementById('tab-btn-cart');
+        var btnOrders   = document.getElementById('tab-btn-orders');
+
+        // Ẩn tất cả
+        panelCart.style.display   = 'none';
+        panelOrders.style.display = 'none';
+        btnCart.classList.remove('active');
+        btnOrders.classList.remove('active');
+
+        if (tab === 'cart') {
+            panelCart.style.display   = 'flex';
+            panelCart.style.flexDirection = 'column';
+            panelCart.style.flex      = '1';
+            panelCart.style.minHeight = '0';
+            panelCart.style.overflow  = 'hidden';
+            btnCart.classList.add('active');
+            document.getElementById('sidebarTitle').innerHTML = '🛒 Giỏ <span>hàng</span>';
+
+        } else if (tab === 'orders') {
+            panelOrders.style.display = 'flex';
+            panelOrders.style.flexDirection = 'column';
+            panelOrders.style.flex    = '1';
+            panelOrders.style.minHeight = '0';
+            panelOrders.style.overflow = 'hidden';
+            btnOrders.classList.add('active');
+            document.getElementById('sidebarTitle').innerHTML = '🧾 Đơn <span>hàng</span>';
+            
+            autoLoadOrders();
+            
+            var sdtDatHang = document.getElementById('orderSdt')?.value;
+            var oNhapTraCuu = document.getElementById('lookupSdt');
+            if (sdtDatHang && oNhapTraCuu) {
+                oNhapTraCuu.value = sdtDatHang;
+                if (typeof lookupOrders === "function") lookupOrders();
+            }
+            
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // TỰ LOAD ĐƠN HÀNG KHI ĐÃ ĐĂNG NHẬP (không cần SĐT)
+    // ══════════════════════════════════════════════════════════════
+    function autoLoadOrders() {
+        fetch('/orders')
+            .then(function(r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function(data) {
+                window.ordersData = Array.isArray(data) ? data : [];
+                renderOrderCounts(window.ordersData);
+                filterStatus(-1, document.querySelector('.stab[data-status="-1"]'));
+                document.getElementById('statusTabBar').style.display = 'flex';
+            })
+            .catch(function(err) {
+                document.getElementById('orderListBody').innerHTML =
+                    '<div class="order-empty"><div class="order-empty-ico">⚠️</div>' +
+                    '<p>Lỗi kết nối</p><small>' + err.message + '</small></div>';
+            });
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // TRA CỨU ĐƠN HÀNG
+    // ══════════════════════════════════════════════════════════════
+    window.ordersData = [];
+
+    function lookupOrders() {
+        var sdt = document.getElementById('lookupSdt').value.trim();
+        if (!sdt) { showToast('Nhập số điện thoại để tra cứu!'); return; }
+
+        var btn = document.querySelector('.lookup-btn');
+        btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tìm...';
+        btn.disabled = true;
+
+        fetch('/orders?sdt=' + encodeURIComponent(sdt))
+            .then(function(r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function(data) {
+                window.ordersData = Array.isArray(data) ? data : [];
+                renderOrderCounts(window.ordersData);
+                filterStatus(-1, document.querySelector('.stab[data-status="-1"]'));
+                document.getElementById('statusTabBar').style.display = 'flex';
+                if (window.ordersData.length === 0) {
+                    showToast('Không tìm thấy đơn hàng nào cho SĐT này');
+                }
+            })
+            .catch(function(err) {
+                document.getElementById('orderListBody').innerHTML =
+                    '<div class="order-empty"><div class="order-empty-ico">⚠️</div>' +
+                    '<p>Lỗi kết nối</p><small>' + err.message + '</small></div>';
+            })
+            .finally(function() {
+                btn.innerHTML = '<i class="bi bi-search"></i> Tìm';
+                btn.disabled = false;
+            });
+    }
+
+    function renderOrderCounts(data) {
+        document.getElementById('cnt-all').textContent = data.length;
+        [0,1,2,3,4].forEach(function(s) {
+            document.getElementById('cnt-' + s).textContent =
+                data.filter(function(o){ return parseInt(o.trangThai) === s; }).length;
+        });
+    }
+
+    var STATUS_LABELS = ['Chờ xác nhận','Đang chế biến','Đang giao','Hoàn thành','Đã hủy'];
+    var STATUS_CLASS  = ['status-pending','status-cooking','status-shipping','status-done','status-cancelled'];
+
+    function filterStatus(status, btn) {
+        document.querySelectorAll('.stab').forEach(function(b){ b.classList.remove('active'); });
+        if (btn) btn.classList.add('active');
+        var list = status === -1
+            ? window.ordersData
+            : window.ordersData.filter(function(o){ return parseInt(o.trangThai) === status; });
+        renderOrders(list);
+    }
+
+    // Track which orders have been confirmed received (local state)
+    var confirmedOrders = JSON.parse(localStorage.getItem('confirmedOrders') || '{}');
+    // Track which orders have been reviewed
+    var reviewedOrders = JSON.parse(localStorage.getItem('reviewedOrders') || '{}');
+    // Track complained orders: { donHangId: {loai, moTa, thoiGian} }
+    var complaintOrders = JSON.parse(localStorage.getItem('complaintOrders') || '{}');
+
+    function renderOrders(list) {
+        var body = document.getElementById('orderListBody');
+        if (!list || !list.length) {
+            body.innerHTML =
+                '<div class="order-empty">' +
+                '<div class="order-empty-ico">📭</div>' +
+                '<p>Không có đơn hàng</p>' +
+                '<small>Chưa có đơn nào ở trạng thái này</small>' +
+                '</div>';
+            return;
+        }
+
+        var sorted = list.slice().sort(function(a, b) {
+            return parseInt(b.donHangId) - parseInt(a.donHangId);
+        });
+
+        var html = '';
+        sorted.forEach(function(o) {
+            var tt  = parseInt(o.trangThai);
+            var sc  = STATUS_CLASS[tt]  || '';
+            var sl  = STATUS_LABELS[tt] || 'Không xác định';
+            var fmt = Number(o.tongTien).toLocaleString('vi-VN') + 'đ';
+            var canEdit = (tt === 0);
+            var isDone  = (tt === 3);
+            var isConfirmed = confirmedOrders[o.donHangId];
+
+            // Build order items list HTML (kèm đánh giá từng món nếu đơn Hoàn thành)
+            var itemsHtml = '';
+            if (o.chiTietDonHang && o.chiTietDonHang.length > 0) {
+                itemsHtml += '<div class="order-items-list">';
+                o.chiTietDonHang.forEach(function(ct) {
+                    var imgSrc = ct.hinhAnh
+                        ? ('' + ct.hinhAnh)
+                        : '/images/default-food.png';
+                    var linePrice = Number((ct.donGia || 0) * (ct.soLuong || 1)).toLocaleString('vi-VN') + 'đ';
+                    var itemKey = o.donHangId + '_' + ct.monAnId;
+
+                    itemsHtml +=
+					'<div class="order-item-row">' +
+					  '<img class="order-item-img" src="' + escHtml(imgSrc) + '" alt="' + escHtml(ct.tenMon || '') + '" onerror="this.src=\'/images/default-food.png\'">' +
+					  '<div class="order-item-info">' +
+					    '<div class="order-item-name">' + escHtml(ct.tenMon || 'Món ăn') + '</div>' +
+					    '<div class="order-item-qty">x' + (ct.soLuong || 1) + '</div>' +
+					  '</div>' +
+					  '<div class="order-item-price">' + linePrice + '</div>' +
+					'</div>' +
+					'<div id="item-review-' + itemKey + '" style="margin:0 0 8px 54px;"></div>';
+
+                    // (Đánh giá được inject vào #item-review-{itemKey} qua fetchAndShowItemReview)
+                });
+                itemsHtml += '</div>';
+            }
+
+            var reviewHtml = '';
+
+
+            html +=
+                '<div class="order-card">' +
+                  '<div class="order-card-head">' +
+                    '<span class="order-id">Đơn #<span>' + o.donHangId + '</span></span>' +
+                    '<span class="badge-status ' + sc + '">' + sl + '</span>' +
+                  '</div>' +
+                  '<div class="order-card-body">' +
+                    '<div class="order-info-row"><i class="bi bi-person"></i> <strong>' + escHtml(o.tenKhach) + '</strong></div>' +
+                    (o.diaChi ? '<div class="order-info-row"><i class="bi bi-geo-alt"></i> ' + escHtml(o.diaChi) + '</div>' : '') +
+                    (o.ghiChu ? '<div class="order-info-row"><i class="bi bi-chat-left-text"></i> ' + escHtml(o.ghiChu) + '</div>' : '') +
+                  '</div>' +
+                  itemsHtml +
+                  '<div class="order-card-footer">' +
+                    '<div class="order-card-footer-top">' +
+                      (o.hinhThuc ? '<span class="order-total-label"><i class="bi bi-credit-card" style="margin-right:4px;color:var(--mist)"></i>' + escHtml(o.hinhThuc) + '</span>' : '<span></span>') +
+                      '<span class="order-total-val">' + fmt + '</span>' +
+                    '</div>' +
+                    (canEdit
+                      ? '<div class="order-card-footer-actions">' +
+                          '<button class="btn-edit-order" onclick="openEditOrder(' + o.donHangId + ',\'' + escHtml(o.tenKhach) + '\',\'' + escHtml(o.diaChi) + '\',\'' + escHtml(o.ghiChu) + '\',\'' + escHtml(o.hinhThuc) + '\')">' +
+                            '<i class="bi bi-pencil-square"></i> Sửa' +
+                          '</button>' +
+                          '<button class="btn-cancel-order" onclick="cancelOrder(' + o.donHangId + ')">' +
+                            '<i class="bi bi-x-circle"></i> Hủy đơn' +
+                          '</button>' +
+                        '</div>'
+                      : '') +
+                    (isDone && !isConfirmed
+                      ? '<div class="order-card-footer-actions">' +
+                          '<button class="btn-confirm-received" onclick="openAfterDeliveryModal(' + o.donHangId + ', this)">' +
+                            '<i class="bi bi-check2-circle"></i> Xác nhận đã nhận hàng' +
+                          '</button>' +
+                        '</div>'
+                      : '') +
+                    (isDone && isConfirmed
+                      ? (function() {
+                          var allItems = o.chiTietDonHang || [];
+                          var allReviewed = allItems.length > 0 && allItems.every(function(ct) {
+                              var ik = o.donHangId + '_' + ct.monAnId;
+                              return reviewedOrders[ik] || !!(ct.daDanhGia);
+                          });
+                          var complained = !!complaintOrders[o.donHangId];
+                          var btnDG = allReviewed
+                              ? '<button onclick="openXemDanhGiaModal(' + o.donHangId + ')" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #16a34a;background:#f0fdf4;color:#16a34a;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class=\"bi bi-star-fill\" style=\"color:#16a34a;\"></i> Xem đánh giá</button>'
+                              : '<button onclick="openDanhGiaModal(' + o.donHangId + ')" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #f5a623;background:#fff;color:#f5a623;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class=\"bi bi-star-fill\" style=\"color:#f5a623;\"></i> Đánh giá</button>';
+                          var btnCP = complained
+                          ? (o.khieuNai && o.khieuNai.trangThai === 'Từ chối xử lý'
+                        	    ? '<button onclick="openXemKhieuNaiModal(' + o.donHangId + ')" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #dc2626;background:#fef2f2;color:#dc2626;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class=\"bi bi-slash-circle-fill\"></i> Bị từ chối — Xem lý do</button>'
+                        	    : o.khieuNai && o.khieuNai.trangThai === 'Đã giải quyết'
+                        	    ? '<button onclick="openXemKhieuNaiModal(' + o.donHangId + ')" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #15803d;background:#f0fdf4;color:#15803d;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class=\"bi bi-check-circle-fill\"></i> Đã giải quyết — Xem chi tiết</button>'
+                        	    : o.khieuNai && o.khieuNai.trangThai === 'Đang xử lý'
+                        	    ? '<div style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #1d4ed8;background:#eff6ff;color:#1d4ed8;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;"><i class=\"bi bi-gear-fill\"></i> Đang xử lý</div>'
+                        	    : '<div style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #9ca3af;background:#f9fafb;color:#6b7280;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;"><i class=\"bi bi-hourglass-split\"></i> Chưa xử lý</div>'
+                        	  )
+                              : '<button onclick="openComplaintModal(' + o.donHangId + ')" style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #e53935;background:#fff;color:#e53935;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class=\"bi bi-exclamation-triangle-fill\" style=\"color:#e53935;\"></i> Báo vấn đề</button>';
+                          return '<div class=\"order-card-footer-actions\" style=\"display:flex;gap:8px;\">' + btnDG + btnCP + '</div>';
+                        })()
+                      : '') +
+                  '</div>' +
+                  reviewHtml +
+                '</div>';
+        });
+        body.innerHTML = html;
+
+        // Fetch rating thực tế cho từng món của các đơn Hoàn thành + đã xác nhận
+        list.forEach(function(o) {
+            var tt = parseInt(o.trangThai);
+            if (tt === 3 && confirmedOrders[o.donHangId] && o.chiTietDonHang) {
+                o.chiTietDonHang.forEach(function(ct) {
+                    var itemKey = o.donHangId + '_' + ct.monAnId;
+                    fetchAndShowItemReview(itemKey, ct.monAnId, o.donHangId);
+                });
+            }
+        });
+    }
+
+    // Fetch đánh giá của 1 món trong đơn và hiển thị vào placeholder
+    function fetchAndShowItemReview(itemKey, monAnId, donHangId) {
+        var placeholder = document.getElementById('item-review-' + itemKey);
+        if (!placeholder) return;
+
+        fetch('/rating?monAnId=' + monAnId + '&donHangId=' + donHangId)
+        .then(function(r){ return r.json(); })
+        .then(function(d) {
+            // Lọc đánh giá của chính đơn này (nếu server hỗ trợ lọc theo donHangId)
+            // Nếu không, dùng toàn bộ list và ưu tiên hiển thị cái mới nhất
+            var myReview = null;
+            if (d.list && d.list.length > 0) {
+                // Thử tìm đánh giá match donHangId trước
+                myReview = d.list.find(function(r){ return r.donHangId == donHangId; });
+                // Fallback: lấy review đầu tiên (mới nhất)
+                if (!myReview) myReview = d.list[0];
+            }
+
+            if (!myReview) {
+                // Chưa có đánh giá nào
+                placeholder.innerHTML = '';
+                return;
+            }
+
+            var soSao = myReview.soSao || 0;
+            var filledS = '★'.repeat(soSao) + '☆'.repeat(5 - soSao);
+            var html = '<div style="display:flex;flex-direction:column;gap:4px;">';
+
+            // Sao + tên người đánh giá
+            html += '<div style="display:flex;align-items:center;gap:6px;font-size:12px;">'
+                  + '<span style="color:#f59e0b;letter-spacing:1px;font-size:13px;">' + filledS + '</span>'
+                  + '<span style="color:#9ca3af;">' + escHtml(myReview.hoTen || 'Bạn') + '</span>'
+                  + '</div>';
+
+            // Nội dung đánh giá
+            if (myReview.noiDung && myReview.noiDung.trim()) {
+                html += '<div style="font-size:12px;color:#374151;font-style:italic;">"' + escHtml(myReview.noiDung) + '"</div>';
+            }
+
+            // Phản hồi admin
+            if (myReview.phanHoi && myReview.phanHoi.trim()) {
+                html += '<div style="font-size:12px;color:#ea580c;background:#fff7ed;border-left:3px solid #ea580c;padding:5px 10px;border-radius:4px;">'
+                      + '💬 <strong>Phản hồi:</strong> ' + escHtml(myReview.phanHoi)
+                      + '</div>';
+            }
+
+            html += '</div>';
+            placeholder.innerHTML = html;
+
+            // Cũng đánh dấu reviewedOrders nếu chưa có (sync lại từ server)
+            if (soSao > 0 && !reviewedOrders[itemKey]) {
+                reviewedOrders[itemKey] = true;
+                localStorage.setItem('reviewedOrders', JSON.stringify(reviewedOrders));
+            }
+        })
+        .catch(function(){ /* silent fail */ });
+    }
+
+    function confirmReceived(id) {
+        confirmedOrders[id] = true;
+        localStorage.setItem('confirmedOrders', JSON.stringify(confirmedOrders));
+        showToast('🎉 Đã xác nhận nhận hàng! Hãy đánh giá đơn #' + id);
+        // Re-render current filter
+        var activeTab = document.querySelector('.stab.active');
+        var status = activeTab ? parseInt(activeTab.getAttribute('data-status')) : -1;
+        filterStatus(status, activeTab);
+    }
+
+    // ── Đánh giá từng món ──────────────────────────────────────────
+    var starSelections = {};   // key: "donHangId_monAnId"
+
+    function setItemStars(itemKey, val) {
+        starSelections[itemKey] = val;
+        // Tìm cả 2 id prefix: #stars- (inline) và #adm-stars- (modal)
+        var stars = document.querySelectorAll(
+            '#stars-' + itemKey + ' .star-btn, #adm-stars-' + itemKey + ' .star-btn'
+        );
+        stars.forEach(function(btn) {
+            btn.classList.toggle('active', parseInt(btn.getAttribute('data-val')) <= val);
+        });
+    }
+
+    function submitItemReview(donHangId, monAnId, itemKey) {
+        var stars = starSelections[itemKey] || 0;
+        if (!stars) { showToast('⭐ Vui lòng chọn số sao!'); return; }
+        var note = (document.getElementById('reviewnote-' + itemKey) || {}).value || '';
+
+        var params = new URLSearchParams();
+        params.append('action',    'danhGia');
+        params.append('donHangId', donHangId);
+        params.append('monAnId',   monAnId);
+        params.append('soSao',     stars);
+        params.append('ghiChu',    note);
+
+        fetch('/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res && res.status === 'ok') {
+                reviewedOrders[itemKey] = true;
+                localStorage.setItem('reviewedOrders', JSON.stringify(reviewedOrders));
+                showToast('🌟 Cảm ơn bạn đã đánh giá ' + stars + ' sao!');
+                var wrap = document.getElementById('irating-' + itemKey);
+                if (wrap) wrap.innerHTML = '<div style="font-size:12px;color:#16a34a;font-weight:600;padding:2px 0 8px 0;">✅ Đã đánh giá</div>';
+            } else {
+                showToast('❌ Gửi đánh giá thất bại, vui lòng thử lại!');
+            }
+        })
+        .catch(function(err) {
+            console.error('[KhieuNai] Lỗi fetch:', err);
+            showToast('❌ Lỗi kết nối, vui lòng thử lại!');
+        });
+    }
+
+    function cancelOrder(id) {
+        if (!confirm('Bạn có chắc muốn hủy đơn #' + id + ' không?')) return;
+
+        var params = new URLSearchParams();
+        params.append('action',    'cancelDonHang');
+        params.append('donHangId', id);
+
+        fetch('/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.status === 'ok') {
+                showToast('🗑️ Đã hủy đơn #' + id);
+                lookupOrders();
+            } else {
+                showToast('❌ ' + (d.message || 'Hủy thất bại'));
+            }
+        })
+        .catch(function() { showToast('Lỗi kết nối!'); });
+    }
+
+    function openEditOrder(id, tenKhach, diaChi, ghiChu, hinhThuc) {
+        document.getElementById('editDonHangId').value  = id;
+        document.getElementById('editTenKhach').value   = tenKhach;
+        document.getElementById('editDiaChi').value     = diaChi;
+        document.getElementById('editGhiChu').value     = ghiChu;
+        var sel = document.getElementById('editHinhThuc');
+        for (var i = 0; i < sel.options.length; i++) {
+            sel.options[i].selected = (sel.options[i].value === hinhThuc);
+        }
+        document.getElementById('editModalBackdrop').classList.add('active');
+    }
+
+    function closeEditModal(e) {
+        if (!e || e.target === document.getElementById('editModalBackdrop')) {
+            document.getElementById('editModalBackdrop').classList.remove('active');
+        }
+    }
+
+    function saveEditOrder() {
+        var id       = document.getElementById('editDonHangId').value;
+        var ten      = document.getElementById('editTenKhach').value.trim();
+        var diaChi   = document.getElementById('editDiaChi').value.trim();
+        var ghiChu   = document.getElementById('editGhiChu').value.trim();
+        var hinhThuc = document.getElementById('editHinhThuc').value;
+
+        if (!ten)    { showToast('Vui lòng nhập họ tên!');   return; }
+        if (!diaChi) { showToast('Vui lòng nhập địa chỉ!');  return; }
+
+        var params = new URLSearchParams();
+        params.append('action',    'updateDonHang');
+        params.append('donHangId', id);
+        params.append('tenKhach',  ten);
+        params.append('diaChi',    diaChi);
+        params.append('ghiChu',    ghiChu);
+        params.append('hinhThuc',  hinhThuc);
+
+        fetch('/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.status === 'ok') {
+                showToast('✅ Đã cập nhật đơn hàng!');
+                document.getElementById('editModalBackdrop').classList.remove('active');
+                lookupOrders();
+            } else {
+                showToast('❌ ' + (d.message || 'Cập nhật thất bại'));
+            }
+        })
+        .catch(function() { showToast('Lỗi kết nối!'); });
+    }
+
+    function escHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function refreshOrdersAfterCheckout(sdt) {
+        switchSidebarTab('orders');
+        
+        autoLoadOrders();
+        
+        document.getElementById('lookupSdt').value = sdt;
+        lookupOrders();
+        
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // MENU TABS
+    // ══════════════════════════════════════════════════════════════
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content-panel').forEach(function(p){ p.classList.remove('active'); });
+        document.querySelectorAll('.cat-btn').forEach(function(b){ b.classList.remove('active'); });
+        document.getElementById('tab-' + tabId).classList.add('active');
+        btn.classList.add('active');
+        document.querySelectorAll('#tab-' + tabId + ' .menu-card').forEach(function(c, i) {
+            c.style.animation = 'none'; c.offsetHeight;
+            c.style.animation = ''; c.style.animationDelay = (0.04 + i * 0.05) + 's';
+        });
+    }
+
+    function stepQty(id, delta) {
+        var el = document.getElementById('input-qty-' + id);
+        el.textContent = Math.min(99, Math.max(1, parseInt(el.textContent) + delta));
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // THÊM VÀO GIỎ
+    // ══════════════════════════════════════════════════════════════
+    // Trạng thái đăng nhập từ server (JSP render ra)
+    var isLoggedIn = /*[[${session.taikhoan != null}]]*/ false;
+
+    function showLoginRequired() {
+        document.getElementById('loginRequiredModal').classList.add('active');
+    }
+    function closeLoginModal(e) {
+        if (e.target === document.getElementById('loginRequiredModal')) {
+            document.getElementById('loginRequiredModal').classList.remove('active');
+        }
+    }
+
+    function addToCart(id, name, price, img) {
+        if (!isLoggedIn) {
+            showLoginRequired();
+            return;
+        }
+        var qtyEl = document.getElementById('input-qty-' + id);
+        var qty = qtyEl ? parseInt(qtyEl.textContent) : 1;
+        if (!qty || qty < 1) qty = 1;
+        var found = cart.find(function(i){ return i.id === id; });
+        if (found) { found.qty += qty; }
+        else { cart.push({ id: id, name: name, price: price, qty: qty, img: img || '', checked: true }); }
+
+        var params = new URLSearchParams();
+        params.append('id', id);
+        params.append('soLuong', qty);
+        fetch('/cart/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        }).catch(function(e){ console.error(e); });
+
+        renderCart(); updateBadge();
+        showToast('Đã thêm ' + qty + ' × ' + name);
+        document.getElementById('cartSidebar').classList.add('active');
+        document.getElementById('cartOverlay').classList.add('active');
+        switchSidebarTab('cart');
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // RENDER GIỎ HÀNG
+    // ══════════════════════════════════════════════════════════════
+    function toggleCheck(id) {
+        var it = cart.find(function(i){ return i.id === id; });
+        if (it) it.checked = !it.checked;
+        renderCart(); updateBadge();
+    }
+    function toggleSelectAll() {
+        var n = cart.filter(function(i){ return i.checked; }).length;
+        var all = (n === cart.length && cart.length > 0);
+        cart.forEach(function(i){ i.checked = !all; });
+        renderCart(); updateBadge();
+    }
+    function deleteSelected() {
+        cart = cart.filter(function(i){ return !i.checked; });
+        renderCart(); updateBadge();
+        showToast('Đã xóa các món đã chọn');
+    }
+    function ciQty(id, delta) {
+        var it = cart.find(function(i){ return i.id === id; });
+        if (!it) return;
+        it.qty = Math.min(99, Math.max(1, it.qty + delta));
+        renderCart(); updateBadge();
+    }
+    function ciDel(idx) { cart.splice(idx, 1); renderCart(); updateBadge(); }
+
+    function selHT(val) {
+        document.querySelectorAll('.ht-opt').forEach(function(e){ e.classList.remove('active'); });
+        document.getElementById('ht-' + val).classList.add('active');
+    }
+
+    function toggleOrderForm() {
+        var fields  = document.getElementById('cfFields');
+        var chevron = document.getElementById('cfChevron');
+        var isOpen  = fields.style.display !== 'none';
+        fields.style.display  = isOpen ? 'none' : 'block';
+        chevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+    }
+
+    function renderCart() {
+        var container = document.getElementById('cartItems');
+        var selBar    = document.getElementById('cartSelectBar');
+        var form      = document.getElementById('checkoutForm');
+        var footer    = document.getElementById('cartFooter');
+        var voucherSec = document.getElementById('voucherSection');
+
+        if (cart.length === 0) {
+            container.innerHTML =
+                '<div class="cart-empty">' +
+                '<div class="cart-empty-ico">🛒</div>' +
+                '<p>Giỏ hàng đang trống</p>' +
+                '<small>Thêm món ăn yêu thích của bạn!</small>' +
+                '</div>';
+            if (selBar) selBar.style.display = 'none';
+            if (form)   form.style.display   = 'none';
+            if (footer) footer.style.display  = 'none';
+            if (voucherSec) voucherSec.style.display = 'none';
+            return;
+        }
+
+        if (selBar) selBar.style.display = 'flex';
+        if (voucherSec) voucherSec.style.display = 'block';
+        if (form) {
+            form.style.display = 'block';
+            var fields  = document.getElementById('cfFields');
+            var chevron = document.getElementById('cfChevron');
+            if (fields && fields.style.display === 'none' && cart.length === 1) {
+                fields.style.display = 'block';
+                if (chevron) chevron.style.transform = 'rotate(180deg)';
+            }
+        }
+        if (footer) footer.style.display = 'block';
+
+        // Checkbox trạng thái
+        var nChk = cart.filter(function(i){ return i.checked; }).length;
+        var cbAll = document.getElementById('cbSelectAll');
+        if (cbAll) {
+            cbAll.className = 'cb';
+            if (nChk === cart.length) cbAll.classList.add('checked');
+            else if (nChk > 0)        cbAll.classList.add('indeterm');
+        }
+        var ss = document.getElementById('selSummary');
+        if (ss) ss.textContent = nChk > 0 ? '(' + nChk + '/' + cart.length + ')' : '';
+        var bd = document.getElementById('btnDelSel');
+        if (bd) { nChk > 0 ? bd.classList.add('show') : bd.classList.remove('show'); }
+
+        // Render từng item
+        var html = '';
+        cart.forEach(function(item, idx) {
+            var chk = item.checked;
+            var uP  = item.price.toLocaleString('vi-VN');
+            var sub = (item.price * item.qty).toLocaleString('vi-VN');
+			var imgH = item.img
+			    ? '<img src="' + item.img + '" alt="">'
+			    : '<span class="ci-img-placeholder">🍽️</span>';
+            html +=
+                '<div class="cart-item-row' + (chk ? ' selected' : '') + '">' +
+                '<div class="cb' + (chk ? ' checked' : '') + '" onclick="toggleCheck(' + item.id + ')"></div>' +
+                '<div class="ci-img">' + imgH + '</div>' +
+                '<div class="ci-info">' +
+                    '<div class="ci-name">' + item.name + '</div>' +
+                    '<div class="ci-unit">' + uP + 'đ/phần</div>' +
+                    '<div class="ci-stepper">' +
+                        '<button class="ci-btn" onclick="ciQty(' + item.id + ',-1)">−</button>' +
+                        '<span class="ci-val">' + item.qty + '</span>' +
+                        '<button class="ci-btn" onclick="ciQty(' + item.id + ',1)">+</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="ci-right">' +
+                    '<span class="ci-subtotal">' + sub + 'đ</span>' +
+                    '<i class="bi bi-trash3 ci-del" onclick="ciDel(' + idx + ')"></i>' +
+                '</div>' +
+                '</div>';
+        });
+        container.innerHTML = html;
+
+        // Tính tổng (có giảm giá)
+        recalcTotal();
+    }
+
+    function updateBadge() {
+        var n = cart.reduce(function(a, i){ return a + i.qty; }, 0);
+        var e1 = document.getElementById('cartCount');
+        var e2 = document.getElementById('cartCountBadge');
+        if (e1) e1.textContent = n;
+        if (e2) e2.textContent = n;
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // ĐẶT HÀNG
+    // ══════════════════════════════════════════════════════════════
+   function checkout() {
+    // Tự động mở form nếu đang ẩn
+    var fields = document.getElementById('cfFields');
+    if (fields && fields.style.display === 'none') {
+        toggleOrderForm();
+    }
+
+    var ten      = (document.getElementById('tenKhach').value || '').trim();
+    var sdt      = (document.getElementById('sdt').value || '').trim();
+    var diaChi   = (document.getElementById('diaChi').value || '').trim();
+    var hinhThuc = document.getElementById('hinhThuc').value;
+    var ghiChu   = (document.getElementById('ghiChu').value || '').trim();
+
+    if (!ten)    { showToast('Vui lòng nhập họ tên!');        return; }
+    if (!sdt)    { showToast('Vui lòng nhập số điện thoại!'); return; }
+    if (!diaChi) { showToast('Vui lòng nhập địa chỉ!');       return; }
+
+    var btn = document.getElementById('btnCheckout');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang xử lý...';
+
+    var params = new URLSearchParams();
+    params.append('action',    'checkout');
+    params.append('tenKhach',  ten);
+    params.append('sdt',       sdt);
+    params.append('diaChi',    diaChi);
+    params.append('hinhThuc',  hinhThuc);
+    params.append('ghiChu',    ghiChu);
+    params.append('memberGiam', window._memberGiam || 0);
+
+    fetch('/cart/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+    })
+    .then(function(r) {
+        var ct = r.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) {
+            throw new Error('Server không trả về JSON. Status: ' + r.status);
+        }
+        return r.json();
+    })
+    .then(function(d) {
+        if (d.status === 'ok') {
+            showToast('🎉 Đặt hàng thành công! Mã đơn: #' + (d.donHangId || ''));
+            var sdtVal = sdt;
+            currentDiscount = 0;
+            window._memberGiam = 0;
+            cart = cart.filter(function(i){ return !i.checked; });
+            renderCart();
+            updateBadge();
+            // Reset form
+            ['tenKhach','sdt','diaChi','ghiChu'].forEach(function(id){
+                var el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            setTimeout(function(){ refreshOrdersAfterCheckout(sdtVal); }, 700);
+        } else {
+            showToast('❌ ' + (d.message || 'Đặt hàng thất bại!'));
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check2-circle"></i> Đặt hàng ngay <span class="co-badge" id="coBadge">0 món</span>';
+        }
+    })
+    .catch(function(err) {
+        console.error('Checkout error:', err);
+        showToast('❌ Lỗi: ' + err.message);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check2-circle"></i> Đặt hàng ngay <span class="co-badge" id="coBadge">0 món</span>';
+    });
+}
+    // ══════════════════════════════════════════════════════════════
+    // TOAST
+    // ══════════════════════════════════════════════════════════════
+    function showToast(msg) {
+        var wrap = document.getElementById('toastWrap');
+        var t = document.createElement('div');
+        t.className = 'toast-item';
+        t.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + msg;
+        wrap.appendChild(t);
+        setTimeout(function(){
+            t.classList.add('removing');
+            setTimeout(function(){ t.remove(); }, 280);
+        }, 3000);
+    }
+
+ 
+//══════════════════════════════════════════════════════════════
+//VOUCHER BROWSE
+//══════════════════════════════════════════════════════════════
+var allVouchers = [];
+var voucherListOpen = false;
+
+function loadVouchers() {
+    var el = document.getElementById('voucher-list-content');
+    if (el) el.innerHTML = '<div style="font-size:12px;color:var(--ash);padding:6px 0;text-align:center">Đang tải...</div>';
+
+    fetch('/cart/vouchers')
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+            allVouchers = data || [];
+            var tongTien = cart.reduce(function(s,i){ return s + i.price * i.qty; }, 0);
+            renderVoucherList(allVouchers, tongTien);
+        })
+        .catch(function(){
+            var el2 = document.getElementById('voucherList');
+            if (el2) el2.innerHTML = '<div style="font-size:12px;color:#e53935;padding:6px 0;text-align:center">Không tải được danh sách mã 😕</div>';
+        });
+}
+
+function toggleVoucherList() {
+  var listEl  = document.getElementById('voucherList');
+  var toggle  = document.getElementById('voucherListToggle');
+  voucherListOpen = !voucherListOpen;
+
+  if (voucherListOpen) {
+      listEl.style.display = 'flex';
+      listEl.style.flexDirection = 'column';
+      toggle.innerHTML = '<i class="bi bi-chevron-up"></i> Ẩn danh sách';
+      if (allVouchers.length === 0) loadVouchers();
+  } else {
+      listEl.style.display = 'none';
+      toggle.innerHTML = '<i class="bi bi-tag"></i> Xem mã khuyến mãi hiện có';
+  }
+}
+function filterVoucherList(keyword) {
+  var listEl = document.getElementById('voucherList');
+  if (!voucherListOpen && keyword.length > 0) {
+      listEl.style.display = 'flex';
+      listEl.style.flexDirection = 'column';
+      voucherListOpen = true;
+      document.getElementById('voucherListToggle').innerHTML =
+          '<i class="bi bi-chevron-up"></i> Ẩn danh sách';
+      if (allVouchers.length === 0) { loadVouchers(); return; }
+  }
+  if (!voucherListOpen) return;
+  var tongTien = cart.reduce(function(s,i){ return s + i.price * i.qty; }, 0);
+  var filtered = keyword.trim()
+      ? allVouchers.filter(function(v){
+          var kw = keyword.toUpperCase();
+          return v.maCode.toUpperCase().includes(kw) ||
+                 (v.tenChienDich||'').toUpperCase().includes(kw);
+        })
+      : allVouchers;
+  renderVoucherList(filtered, tongTien);
+}
+
+function renderVoucherList(list, tongTien) {
+  var el = document.getElementById('voucherList');
+  if (!el) return;
+  if (!list || !list.length) {
+      el.innerHTML =
+          '<div style="font-size:12px;color:var(--ash);padding:6px 0;text-align:center">' +
+          'Không có mã phù hợp 😕</div>';
+      return;
+  }
+  el.innerHTML = list.map(function(v) {
+      var canUse = (!v.donHangToiThieu || tongTien >= parseFloat(v.donHangToiThieu));
+      var desc = v.loaiGiam === 'PERCENT'
+          ? 'Giảm ' + v.giaTriGiam + '%' +
+            (v.giamToiDa ? ' (tối đa ' + Number(v.giamToiDa).toLocaleString('vi-VN') + '₫)' : '')
+          : 'Giảm ' + Number(v.giaTriGiam).toLocaleString('vi-VN') + '₫';
+      var cond = v.donHangToiThieu
+          ? 'Đơn ≥ ' + Number(v.donHangToiThieu).toLocaleString('vi-VN') + '₫'
+          : 'Không giới hạn';
+      var conLai = v.tongLuotDung != null
+          ? ' · Còn ' + (v.tongLuotDung - v.soLuotDaDung) + ' lượt'
+          : '';
+       // ĐOẠN NÀY AN TOÀN CHO JSP
+         var warn = "";
+if (!canUse && v.donHangToiThieu) {
+    var thieu = parseFloat(v.donHangToiThieu) - tongTien;
+    warn = '<div style="color:#e53935; font-size:11px;">Mua thêm ' + 
+           Number(thieu).toLocaleString('vi-VN') + '₫ nữa</div>';
+}
+      return '<div class="voucher-card" onclick="pickVoucher(\'' +
+             escHtml(v.maCode) + '\')" ' +
+             (canUse ? '' : 'style="opacity:.72"') + '>' +
+          '<span class="voucher-card-code">' + escHtml(v.maCode) + '</span>' +
+          '<div class="voucher-card-info">' +
+              '<div class="vc-desc">' + escHtml(v.tenChienDich || desc) + '</div>' +
+              '<div class="vc-cond">' + desc + ' · ' + cond + conLai + '</div>' +
+              warn +
+          '</div>' +
+          '<span class="voucher-card-apply">' + (canUse ? 'Dùng' : 'Thiếu') + '</span>' +
+      '</div>';
+  }).join('');
+}
+
+function pickVoucher(maCode) {
+  document.getElementById('maCodeInput').value = maCode;
+  applyMa();
+}
+    // ══════════════════════════════════════════════════════════════
+    // KHỞI TẠO
+    // ══════════════════════════════════════════════════════════════
+    window.addEventListener('DOMContentLoaded', function(){
+        renderCart();
+        updateBadge();
+
+        // Đóng user dropdown khi click ra ngoài
+        document.addEventListener('click', function(e) {
+            var btn = document.querySelector('.user-dropdown-btn');
+            if (btn && !btn.contains(e.target)) {
+                var dd = document.getElementById('userDropdown');
+                if (dd) dd.classList.remove('open');
+            }
+        });
+    });
+
+    function toggleUserMenu() {
+        var dd = document.getElementById('userDropdown');
+        if (dd) dd.classList.toggle('open');
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // FILTER + SORT MENU MỚI
+    // ══════════════════════════════════════════════════════════════
+    var currentDM   = 'all';
+    var currentSort = 'default';
+
+    function filterByDM(dmId, btn) {
+        currentDM = dmId;
+        document.querySelectorAll('.dm-tab').forEach(function(b){ b.classList.remove('active'); });
+        if (btn) btn.classList.add('active');
+        applyFilterSort();
+    }
+
+    function sortMenu(val) {
+        currentSort = val;
+        applyFilterSort();
+    }
+
+    function applyFilterSort() {
+        var grid  = document.getElementById('menuGrid4');
+        if (!grid) return;
+        var cards = Array.from(grid.querySelectorAll('.menu-card'));
+
+        cards.forEach(function(card) {
+            var match = (currentDM === 'all') || (card.dataset.dm === currentDM);
+            card.style.display = match ? '' : 'none';
+            card._visible = match;
+        });
+
+        var visible = cards.filter(function(c){ return c._visible; });
+
+        if (currentSort === 'price-asc') {
+            visible.sort(function(a,b){ return parseFloat(a.dataset.price) - parseFloat(b.dataset.price); });
+        } else if (currentSort === 'price-desc') {
+            visible.sort(function(a,b){ return parseFloat(b.dataset.price) - parseFloat(a.dataset.price); });
+        } else if (currentSort === 'name-asc') {
+            visible.sort(function(a,b){ return (a.dataset.name||'').localeCompare(b.dataset.name||'', 'vi'); });
+        }
+
+        visible.forEach(function(card){ grid.appendChild(card); });
+
+        var cnt = document.getElementById('visibleCount');
+        if (cnt) cnt.textContent = visible.length;
+
+        var empty = document.getElementById('emptyState');
+        if (empty) empty.style.display = visible.length === 0 ? 'block' : 'none';
+
+        visible.forEach(function(card, i) {
+            card.style.opacity = '1';
+            card.style.animation = 'none';
+            card.offsetHeight;
+            card.style.animationDelay = (0.03 + i * 0.04) + 's';
+            card.style.animation = 'fadeUp 0.45s ease both';
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+        var cnt = document.getElementById('visibleCount');
+        if (cnt) cnt.textContent = document.querySelectorAll('#menuGrid4 .menu-card').length;
+    });
+
+
+</script>
+
+<!-- ══ RATING MODAL ══════════════════════════════════════════ -->
+<div id="ratingModal">
+  <div class="rating-modal-box">
+    <button class="rating-modal-close" onclick="closeRatingModal()">✕</button>
+    <div class="rating-modal-title" id="ratingModalTitle"></div>
+    <div class="rating-modal-avg" id="ratingModalAvg"></div>
+    <div id="ratingModalList"></div>
+  </div>
+</div>
+
+
+
+
+
+
+
+<!-- ── CHAT FAB BUTTON ──────────────────────────────────────────────── -->
+<button id="chatFab" class="chat-fab" onclick="chatToggle()" title="Chat với Savora" aria-label="Mở chat">
+    <i class="bi bi-chat-dots-fill" id="chatFabIcon"></i>
+    <span class="chat-fab-badge hidden" id="chatFabBadge">0</span>
+</button>
+
+<!-- ── CHAT PANEL ───────────────────────────────────────────────────── -->
+<div id="chatBox" class="chat-box" aria-hidden="true">
+
+    <!-- Header -->
+    <div class="chat-box-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <div class="chat-shop-av">S</div>
+            <div>
+                <div class="chat-shop-name">Savora</div>
+                <div class="chat-shop-status" id="chatStatus">
+                    <span class="chat-dot"></span> Đang hoạt động
+                </div>
+            </div>
+        </div>
+        <button class="chat-close-btn" onclick="chatToggle()" aria-label="Đóng chat">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="chatMessages"></div>
+
+    <!-- Quick reply buttons -->
+    <div class="chat-quick-wrap" id="chatQuickWrap">
+        <div class="chat-quick-label">Bạn cần hỗ trợ gì?</div>
+        <div class="chat-quick-btns">
+            <button class="chat-quick-btn" onclick="chatQuickReply('donhang')">📦 Đơn hàng</button>
+            <button class="chat-quick-btn" onclick="chatQuickReply('tuvan')">🍜 Tư vấn món</button>
+            <button class="chat-quick-btn" onclick="chatQuickReply('khuyenmai')">🎁 Khuyến mãi</button>
+        </div>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input-row">
+
+        <!-- Nút "+" mở quick menu -->
+        <div class="chat-plus-wrap">
+            <button class="chat-plus-btn" onclick="togglePlusMenu(event)" aria-label="Menu nhanh">
+                <i class="bi bi-plus-lg" id="chatPlusIcon"></i>
+            </button>
+            <!-- Popup menu -->
+            <div class="chat-plus-menu" id="chatPlusMenu">
+                <button class="chat-plus-item" onclick="chatQuickReply('donhang');closePlusMenu()">
+                    <span class="cpi-icon">📦</span>
+                    <span>Xem đơn hàng</span>
+                </button>
+                <button class="chat-plus-item" onclick="chatQuickReply('tuvan');closePlusMenu()">
+                    <span class="cpi-icon">🍜</span>
+                    <span>Tư vấn món ăn</span>
+                </button>
+                <button class="chat-plus-item" onclick="chatQuickReply('khuyenmai');closePlusMenu()">
+                    <span class="cpi-icon">🎁</span>
+                    <span>Khuyến mãi</span>
+                </button>
+            </div>
+        </div>
+
+        <textarea id="chatInput" class="chat-textarea" rows="1"
+            placeholder="Nhắn tin cho Savora..."
+            onkeydown="chatKey(event)" oninput="chatResize(this)"></textarea>
+        <button class="chat-send-btn" onclick="chatSend()" aria-label="Gửi">
+            <i class="bi bi-send-fill"></i>
+        </button>
+    </div>
+
+</div><!-- /chatBox -->
+
+<!-- ── STYLES ────────────────────────────────────────────────────────── -->
+<style>
+/* FAB */
+.chat-fab {
+    position: fixed; bottom: 28px; right: 28px; z-index: 10000;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: #f26522; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 24px rgba(242,101,34,0.42);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.chat-fab:hover { transform: scale(1.1); box-shadow: 0 8px 28px rgba(242,101,34,0.55); }
+.chat-fab i { color: #fff; font-size: 24px; }
+.chat-fab-badge {
+    position: absolute; top: -5px; right: -5px;
+    background: #ef4444; color: #fff; font-size: 11px; font-weight: 700;
+    min-width: 20px; height: 20px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; padding: 0 5px;
+    border: 2px solid #fafaf8; transition: transform 0.2s;
+}
+.chat-fab-badge.hidden { display: none; }
+
+/* Chat box */
+.chat-box {
+    position: fixed; bottom: 96px; right: 28px; z-index: 8999;
+    width: 340px; max-height: 520px;
+    background: #fff; border-radius: 20px;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+    display: flex; flex-direction: column; overflow: hidden;
+    transform: scale(0.88) translateY(16px);
+    opacity: 0; pointer-events: none;
+    transform-origin: bottom right;
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.34,1.56,0.64,1);
+}
+.chat-box.open {
+    transform: scale(1) translateY(0);
+    opacity: 1; pointer-events: all;
+}
+
+/* Header */
+.chat-box-header {
+    background: #f26522; padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+}
+.chat-shop-av {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #fff; font-weight: 800;
+}
+.chat-shop-name { font-size: 14px; font-weight: 700; color: #fff; }
+.chat-shop-status { font-size: 11px; color: rgba(255,255,255,0.82); display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+.chat-dot { width: 7px; height: 7px; background: #4ade80; border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.chat-close-btn { background: none; border: none; color: rgba(255,255,255,0.8); cursor: pointer; font-size: 18px; padding: 2px; line-height: 1; }
+.chat-close-btn:hover { color: #fff; }
+
+/* Messages area */
+.chat-messages {
+    flex: 1; overflow-y: auto; padding: 14px 14px 8px;
+    display: flex; flex-direction: column; gap: 8px;
+    background: #f8f7f5;
+    scroll-behavior: smooth;
+    min-height: 80px;
+}
+.chat-row { display: flex; flex-direction: column; }
+.chat-row.me { align-items: flex-end; }
+.chat-row.admin { align-items: flex-start; }
+.chat-bubble {
+    max-width: 82%; padding: 9px 13px; border-radius: 16px;
+    font-size: 13px; line-height: 1.5; word-break: break-word;
+}
+.chat-bubble-me    { background: #f26522; color: #fff; border-bottom-right-radius: 4px; }
+.chat-bubble-admin { background: #fff; color: #1a1612; border: 1px solid rgba(0,0,0,0.07); border-bottom-left-radius: 4px; }
+.chat-time { font-size: 10.5px; color: #b0a99e; margin-top: 3px; }
+
+/* Quick replies */
+.chat-quick-wrap {
+    background: #fff; padding: 10px 12px 10px;
+    border-top: 1px solid rgba(0,0,0,0.06); flex-shrink: 0;
+}
+.chat-quick-label { font-size: 11px; color: #9ca3af; margin-bottom: 7px; font-weight: 500; }
+.chat-quick-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.chat-quick-btn {
+    background: #fff7f3; border: 1.5px solid #f8c9ae; color: #d4521a;
+    border-radius: 20px; padding: 5px 13px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all 0.15s; white-space: nowrap;
+}
+.chat-quick-btn:hover { background: #f26522; color: #fff; border-color: #f26522; }
+
+/* Order cards inside chat */
+.chat-order-card {
+    background: #fff; border: 1.5px solid #f0e0d0; border-radius: 12px;
+    padding: 10px 12px; margin-top: 4px; cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.chat-order-card:hover { border-color: #f26522; box-shadow: 0 2px 10px rgba(242,101,34,0.12); }
+.chat-order-id { font-size: 12px; font-weight: 700; color: #f26522; }
+.chat-order-status { font-size: 11px; color: #6b7280; margin-top: 2px; }
+.chat-order-price { font-size: 13px; font-weight: 700; color: #1a1612; flex-shrink: 0; }
+
+/* Typing indicator */
+.chat-typing { display: flex; gap: 4px; align-items: center; padding: 8px 12px; background: #fff; border: 1px solid rgba(0,0,0,0.07); border-radius: 16px; border-bottom-left-radius: 4px; width: fit-content; }
+.chat-typing span { width: 6px; height: 6px; border-radius: 50%; background: #b0a99e; animation: typing 1.2s infinite; }
+.chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+.chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+/* Input */
+.chat-input-row {
+    padding: 10px 12px; background: #fff;
+    border-top: 1px solid rgba(0,0,0,0.07);
+    display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
+}
+.chat-textarea {
+    flex: 1; border: 1.5px solid rgba(0,0,0,0.1); border-radius: 12px;
+    padding: 9px 13px; font-size: 13px; font-family: inherit;
+    outline: none; resize: none; min-height: 40px; max-height: 100px;
+    background: #f8f7f5; color: #1a1612; line-height: 1.4;
+    transition: border-color 0.15s;
+}
+.chat-textarea:focus { border-color: #f26522; }
+.chat-textarea::placeholder { color: #b0a99e; }
+.chat-send-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: none;
+    background: #f26522; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, transform 0.1s; flex-shrink: 0;
+}
+.chat-send-btn:hover { background: #d4521a; }
+.chat-send-btn:active { transform: scale(0.9); }
+.chat-send-btn i { color: #fff; font-size: 15px; }
+
+/* ── Plus button & popup menu ── */
+.chat-plus-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+.chat-plus-btn {
+    width: 38px; height: 38px;
+    border-radius: 50%; border: none;
+    background: #f5f2ed;
+    color: #7a7368;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background .18s, color .18s, transform .2s;
+    flex-shrink: 0;
+}
+.chat-plus-btn:hover,
+.chat-plus-btn.active {
+    background: rgba(242,101,34,0.12);
+    color: #f26522;
+}
+.chat-plus-btn.active {
+    transform: rotate(45deg);
+}
+.chat-plus-menu {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.07);
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.13);
+    overflow: hidden;
+    min-width: 185px;
+    z-index: 9999;
+    animation: plusMenuIn .15s ease;
+}
+@keyframes plusMenuIn {
+    from { opacity: 0; transform: translateY(8px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.chat-plus-menu.open { display: block; }
+.chat-plus-item {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 11px 16px;
+    border: none; background: transparent;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13.5px; font-weight: 600;
+    color: #3d3830; cursor: pointer;
+    transition: background .15s, color .15s;
+    text-align: left;
+}
+.chat-plus-item:hover {
+    background: #fdeee2;
+    color: #f26522;
+}
+.cpi-icon { font-size: 17px; width: 22px; text-align: center; }
+
+/* ── Order card trong danh sách (chat-order-card2) ── */
+.chat-order-card2 {
+    background: #fff; border: 1.5px solid rgba(242,101,34,0.2);
+    border-radius: 14px; padding: 11px 14px; cursor: pointer;
+    transition: border-color .2s, box-shadow .2s; min-width: 200px;
+}
+.chat-order-card2:hover { border-color: #f26522; box-shadow: 0 2px 12px rgba(242,101,34,0.15); }
+.coc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.coc-status-badge {
+    font-size: 10.5px; font-weight: 700; border-radius: 999px;
+    padding: 2px 9px; flex-shrink: 0;
+}
+.coc-s0 { background: #fff3e0; color: #e65100; }
+.coc-s1 { background: #e8f5e9; color: #2e7d32; }
+.coc-s2 { background: #fff8e1; color: #f57f17; }
+.coc-s3 { background: #e3f2fd; color: #1565c0; }
+.coc-s4 { background: #f3e5f5; color: #6a1b9a; }
+.coc-s5 { background: #fce4ec; color: #c62828; }
+.coc-items { margin-bottom: 7px; }
+.coc-item { font-size: 12px; color: #3d3830; padding: 2px 0; }
+.coc-qty { color: #f26522; font-weight: 700; margin-left: 3px; }
+.coc-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 7px; margin-top: 2px; }
+.coc-date { font-size: 11px; color: #b0a99e; }
+.coc-price { font-size: 13.5px; font-weight: 800; color: #f26522; }
+
+/* ── Bubble card đơn phía khách (chat-order-detail-bubble) ── */
+.chat-order-detail-bubble {
+    background: linear-gradient(135deg, #f26522 0%, #d4521a 100%) !important;
+    color: #fff !important; border-radius: 16px 16px 4px 16px !important;
+    padding: 13px 16px !important; min-width: 200px;
+}
+.cod-title { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
+.cod-status { font-size: 11.5px; opacity: .85; margin-bottom: 9px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.25); }
+.cod-item { font-size: 12.5px; padding: 3px 0; display: flex; justify-content: space-between; gap: 8px; }
+.cod-qty { opacity: .75; }
+.cod-price { font-weight: 700; }
+.cod-total { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.25); font-size: 13px; }
+.cod-total strong { font-size: 15px; }
+/* ── Card tư vấn món ăn — có ảnh nổi bật ── */
+.mon-card {
+    display: flex; gap: 0; align-items: stretch;
+    background: #fff; border-radius: 14px; overflow: hidden;
+    cursor: pointer; border: 1.5px solid #ede8e0;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    min-width: 230px; max-width: 272px;
+    transition: border-color .18s, box-shadow .18s, transform .15s;
+}
+.mon-card:hover {
+    border-color: #f26522;
+    box-shadow: 0 6px 20px rgba(242,101,34,.20);
+    transform: translateY(-1px);
+}
+.mon-card-img-wrap { width: 82px; flex-shrink: 0; position: relative; overflow: hidden; }
+.mon-card-img {
+    width: 82px; height: 100%; min-height: 90px;
+    object-fit: cover; display: block; background: #f5f2ed;
+}
+.mon-card-img-placeholder {
+    width: 82px; min-height: 90px; background: #f5f2ed;
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+}
+.mon-card-img-badge {
+    position: absolute; top: 6px; left: 6px;
+    background: rgba(255,255,255,.95); border-radius: 999px;
+    font-size: 9.5px; font-weight: 800; color: #f26522;
+    padding: 2px 7px; box-shadow: 0 1px 5px rgba(0,0,0,.13); white-space: nowrap;
+}
+.mon-card-info {
+    flex: 1; padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 3px; min-width: 0;
+}
+.mon-card-name { font-weight: 700; font-size: 13px; color: #1a1612; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mon-card-stars { font-size: 11.5px; color: #f26522; }
+.mon-card-count { font-size: 10.5px; color: #9a9089; }
+.mon-card-price { font-weight: 800; font-size: 13px; color: #f26522; margin-top: 2px; }
+.mon-card-btn {
+    margin-top: auto; display: inline-block;
+    font-size: 11px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #f26522 0%, #e05210 100%);
+    border-radius: 8px; padding: 5px 10px; white-space: nowrap;
+    width: fit-content; box-shadow: 0 2px 6px rgba(242,101,34,.28);
+}
+/* Bubble yêu cầu tư vấn của khách — có ảnh món */
+.chat-tuvan-bubble {
+    background: #fff; border: 1.5px solid #ede8e0;
+    border-radius: 14px; overflow: hidden;
+    max-width: 240px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.10);
+    border-radius: 14px 14px 3px 14px;
+}
+.ctb-img { width: 100%; height: 110px; object-fit: cover; display: block; }
+.ctb-img-placeholder { width: 100%; height: 60px; background: #f5f2ed; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.ctb-body {
+    padding: 9px 11px;
+    background: linear-gradient(135deg, #f26522 0%, #e05210 100%);
+}
+.ctb-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.80); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+.ctb-name  { font-size: 13.5px; font-weight: 800; color: #fff; margin-bottom: 2px; }
+.ctb-meta  { font-size: 11px; color: rgba(255,255,255,.85); }
+</style>
+
+
+
+
+
+<!-- ══════════════════════════════════════════════════════
+     MODAL: Đánh giá + Báo vấn đề (sau khi xác nhận nhận hàng)
+     ══════════════════════════════════════════════════════ -->
+<div id="modalAfterDelivery" style="
+    display:none; position:fixed; inset:0; z-index:9000;
+    background:rgba(0,0,0,0.48); align-items:center; justify-content:center;">
+  <div style="
+      background:#fff; border-radius:20px; width:min(480px,95vw);
+      max-height:88vh; overflow-y:auto; box-shadow:0 24px 64px rgba(0,0,0,0.2);
+      font-family:'Plus Jakarta Sans',sans-serif;">
+
+    <!-- Header -->
+    <div style="display:flex; align-items:center; justify-content:space-between;
+                padding:20px 22px 16px; border-bottom:1px solid #f0f0f0;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="adm-modal-icon" style="font-size:22px;">⭐</span>
+        <div>
+          <div id="adm-modal-title" style="font-size:16px; font-weight:700; color:#1a1612;">Đánh giá đơn hàng</div>
+          <div style="font-size:12px; color:#888;">Đơn #<span id="adm-order-id"></span></div>
+        </div>
+      </div>
+      <button onclick="closeAfterDeliveryModal()" style="
+          width:32px; height:32px; border-radius:50%; border:none;
+          background:#f4f4f4; cursor:pointer; font-size:18px; color:#666;
+          display:flex; align-items:center; justify-content:center;">×</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="adm-tabs" style="display:none; border-bottom:2px solid #f0f0f0; padding:0 22px;">
+      <button id="adm-tab-rating" onclick="switchAdmTab('rating')" style="
+          flex:1; padding:12px 0; border:none; background:none; cursor:pointer;
+          font-size:13px; font-weight:700; color:#f26522;
+          border-bottom:3px solid #f26522; margin-bottom:-2px; transition:.2s;">
+        ⭐ Đánh giá
+      </button>
+      <button id="adm-tab-complaint" onclick="switchAdmTab('complaint')" style="
+          flex:1; padding:12px 0; border:none; background:none; cursor:pointer;
+          font-size:13px; font-weight:600; color:#888;
+          border-bottom:3px solid transparent; margin-bottom:-2px; transition:.2s;">
+        🚩 Báo vấn đề
+      </button>
+    </div>
+
+    <!-- Tab: Đánh giá -->
+    <div id="adm-panel-rating" style="padding:20px 22px;">
+      <div style="font-size:13px; color:#888; margin-bottom:14px;">
+        Bạn hài lòng với đơn hàng này chứ?
+      </div>
+      <div id="adm-items-rating"></div>
+    </div>
+
+	    <!-- Tab: Báo vấn đề -->
+	    <div id="adm-panel-complaint" style="display:none; padding:20px 22px;">
+	      <div style="font-size:13px; font-weight:600; color:#444; margin-bottom:12px;">
+	        Vui lòng chọn vấn đề bạn gặp phải
+	      </div>
+
+      <!-- Radio options -->
+	  <div id="adm-complaint-options" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+
+	    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px 14px;border-radius:10px;border:1.5px solid #e8e8e8;transition:.15s;" onmouseover="this.style.borderColor='#f26522'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='#e8e8e8'">
+	      <input type="radio" name="adm-loai-van-de" value="Thiếu món" style="accent-color:#f26522;width:16px;height:16px;" onchange="admHighlightRadio()">
+	      <span style="font-size:14px;font-weight:500;">😶 Thiếu món</span>
+	    </label>
+
+	    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px 14px;border-radius:10px;border:1.5px solid #e8e8e8;transition:.15s;" onmouseover="this.style.borderColor='#f26522'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='#e8e8e8'">
+	      <input type="radio" name="adm-loai-van-de" value="Sai món" style="accent-color:#f26522;width:16px;height:16px;" onchange="admHighlightRadio()">
+	      <span style="font-size:14px;font-weight:500;">❌ Sai món</span>
+	    </label>
+
+	    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px 14px;border-radius:10px;border:1.5px solid #e8e8e8;transition:.15s;" onmouseover="this.style.borderColor='#f26522'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='#e8e8e8'">
+	      <input type="radio" name="adm-loai-van-de" value="Món bị nguội" style="accent-color:#f26522;width:16px;height:16px;" onchange="admHighlightRadio()">
+	      <span style="font-size:14px;font-weight:500;">🥶 Món bị nguội / kém chất lượng</span>
+	    </label>
+
+	    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px 14px;border-radius:10px;border:1.5px solid #e8e8e8;transition:.15s;" onmouseover="this.style.borderColor='#f26522'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='#e8e8e8'">
+	      <input type="radio" name="adm-loai-van-de" value="Đóng gói kém" style="accent-color:#f26522;width:16px;height:16px;" onchange="admHighlightRadio()">
+	      <span style="font-size:14px;font-weight:500;">📦 Đóng gói kém</span>
+	    </label>
+
+	    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px 14px;border-radius:10px;border:1.5px solid #e8e8e8;transition:.15s;" onmouseover="this.style.borderColor='#f26522'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='#e8e8e8'">
+	      <input type="radio" name="adm-loai-van-de" value="Giao hàng quá lâu" style="accent-color:#f26522;width:16px;height:16px;" onchange="admHighlightRadio()">
+	      <span style="font-size:14px;font-weight:500;">🕐 Giao hàng quá lâu</span>
+	    </label>
+
+	    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px 14px;border-radius:10px;border:1.5px solid #e8e8e8;transition:.15s;" onmouseover="this.style.borderColor='#f26522'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='#e8e8e8'">
+	      <input type="radio" name="adm-loai-van-de" value="Khác" style="accent-color:#f26522;width:16px;height:16px;" onchange="admHighlightRadio()">
+	      <span style="font-size:14px;font-weight:500;">💬 Khác</span>
+	    </label>
+
+	  </div>
+
+      <!-- Mô tả -->
+      <div style="margin-bottom:14px;">
+        <label style="font-size:13px; font-weight:600; color:#444; display:block; margin-bottom:6px;">
+          Mô tả chi tiết <span style="color:#999; font-weight:400;">(không bắt buộc)</span>
+        </label>
+        <textarea id="adm-complaint-mota" rows="3" placeholder="Mô tả vấn đề bạn gặp phải..." style="
+            width:100%; border:1.5px solid #e0e0e0; border-radius:10px;
+            padding:10px 12px; font-size:14px; font-family:inherit; resize:vertical;
+            outline:none; transition:border-color .2s;"
+            onfocus="this.style.borderColor='#f26522'"
+            onblur="this.style.borderColor='#e0e0e0'"></textarea>
+      </div>
+
+      <!-- Upload ảnh -->
+      <div style="margin-bottom:18px;">
+        <label style="font-size:13px; font-weight:600; color:#444; display:block; margin-bottom:6px;">
+          Đính kèm hình ảnh <span style="color:#999; font-weight:400;">(nếu có)</span>
+        </label>
+        <div onclick="document.getElementById('adm-img-input').click()" style="
+            border:2px dashed #e0e0e0; border-radius:10px; padding:18px;
+            text-align:center; cursor:pointer; transition:.2s;"
+            onmouseover="this.style.borderColor='#f26522'"
+            onmouseout="this.style.borderColor='#e0e0e0'">
+          <div id="adm-img-preview-wrap" style="display:none; margin-bottom:8px;">
+            <img id="adm-img-preview" style="max-height:140px; border-radius:8px; object-fit:cover;">
+          </div>
+          <div id="adm-img-hint">
+            <i class="bi bi-image" style="font-size:28px; color:#ccc; display:block; margin-bottom:6px;"></i>
+            <div style="font-size:13px; color:#999;">Chọn ảnh</div>
+            <div style="font-size:11px; color:#bbb; margin-top:2px;">JPG, PNG tối đa 5MB</div>
+          </div>
+        </div>
+        <input type="file" id="adm-img-input" accept="image/*" style="display:none"
+               onchange="admPreviewImg(this)">
+      </div>
+
+      <!-- Nút gửi -->
+      <div style="display:flex; gap:10px;">
+        <button onclick="closeAfterDeliveryModal()" style="
+            flex:1; padding:12px; border-radius:10px; border:1.5px solid #e0e0e0;
+            background:#fff; font-size:14px; font-weight:600; cursor:pointer; color:#666;">
+          Hủy
+        </button>
+        <button onclick="submitComplaint()" style="
+            flex:2; padding:12px; border-radius:10px; border:none;
+            background:#f26522; color:#fff; font-size:14px; font-weight:700;
+            cursor:pointer; transition:.2s;"
+            onmouseover="this.style.background='#d4521a'"
+            onmouseout="this.style.background='#f26522'">
+          <i class="bi bi-send-fill"></i> Gửi phản hồi
+        </button>
+      </div>
+    </div>
+ <div id="adm-panel-kn-view" style="display:none; padding:20px 22px;"></div>
+  </div>
+</div>
+
+<script th:src="@{/assets/js/home-extra.js}"></script>
+<script th:src="@{/assets/js/app.js}"></script>
+</body>
+</html>

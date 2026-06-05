@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Không có quyền truy cập</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .no-permission-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 60vh;
+            text-align: center;
+            gap: 16px;
+        }
+        .no-permission-box .icon { font-size: 64px; }
+        .no-permission-box h2 { font-size: 24px; color: #333; }
+        .no-permission-box p  { color: #888; font-size: 15px; }
+        .btn-back {
+            margin-top: 8px;
+            padding: 10px 24px;
+            background: #e8651a;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-back:hover { background: #c9510d; }
+    </style>
+</head>
+<body>
+
+<!-- Giữ nguyên layout sidebar của admin nếu có fragment, hoặc dùng standalone -->
+<div class="no-permission-box">
+    <div class="icon">🔒</div>
+    <h2>Bạn chưa được cấp quyền truy cập trang này</h2>
+    <p>Vui lòng liên hệ Admin để được cấp quyền phù hợp.</p>
+    <a class="btn-back" th:href="@{/nv}">← Quay lại trang chủ</a>
+</div>
+
+</body>
+</html>

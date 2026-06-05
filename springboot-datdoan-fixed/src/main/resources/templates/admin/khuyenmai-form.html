@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Thêm / Sửa Khuyến mãi','khuyenmai',~{::content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+
+<style>
+.form-wrap { max-width: 720px; margin: 0 auto; }
+.breadcrumb {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--muted); margin-bottom: 20px;
+}
+.breadcrumb a { color: var(--brand); text-decoration: none; }
+.breadcrumb i { font-size: 10px; }
+.km-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.km-card-head {
+    padding: 18px 28px; border-bottom: 1px solid #f0f0f0;
+    display: flex; align-items: center; gap: 12px;
+}
+.km-card-head .head-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: #fff3f0; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; color: var(--brand);
+}
+.km-card-head h3 { font-size: 16px; font-weight: 700; color: var(--text); }
+.km-body { padding: 28px; }
+.km-section { margin-bottom: 28px; }
+.km-section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--brand);
+    border-bottom: 2px solid #ffeee9; padding-bottom: 8px; margin-bottom: 18px;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field .km-label { font-size: 12px; font-weight: 600; color: #555; margin: 0; }
+.field .km-label .req { color: var(--brand); }
+.field .km-input {
+    width: 100%; padding: 9px 13px; border: 1.5px solid #e8e8e8;
+    border-radius: 8px; font-size: 13px; font-family: 'DM Sans', sans-serif;
+    color: var(--text); background: #fff; transition: border-color .15s;
+}
+.field .km-input:focus { outline: none; border-color: var(--brand); }
+.field textarea.km-input { resize: vertical; min-height: 64px; }
+.field .km-input.mono { font-family: 'Courier New', monospace; font-weight: 700; letter-spacing: 1.5px; color: var(--brand); }
+.field .hint { font-size: 11px; color: var(--muted); }
+.toggle-loai {
+    display: flex; border-radius: 8px; overflow: hidden;
+    border: 1.5px solid #e8e8e8; width: fit-content;
+}
+.toggle-loai input { display: none; }
+.toggle-loai label {
+    padding: 8px 20px; font-size: 13px; font-weight: 600;
+    cursor: pointer; color: #888; transition: all .15s;
+    border-right: 1.5px solid #e8e8e8; white-space: nowrap; user-select: none;
+}
+.toggle-loai label:last-child { border-right: none; }
+.toggle-loai input:checked + label { background: var(--brand); color: #fff; border-color: var(--brand); }
+.check-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; background: #fafafa; border-radius: 8px; border: 1.5px solid #f0f0f0;
+}
+.check-row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--brand); cursor: pointer; flex-shrink: 0; }
+.check-row label { font-size: 13px; cursor: pointer; color: var(--text); }
+.km-footer { display: flex; gap: 10px; align-items: center; padding-top: 20px; border-top: 1px solid #f0f0f0; }
+#fieldGiamToiDa { display: none; }
+</style>
+
+<!-- Breadcrumb -->
+<div class="breadcrumb">
+    <i class="bi bi-tag-fill" style="color:var(--brand);font-size:13px;"></i>
+    <a th:href="@{/admin(action='khuyenmai')}">Khuyến mãi</a>
+    <i class="bi bi-chevron-right"></i>
+    <span th:text="${km != null ? 'Chỉnh sửa' : 'Tạo mới'}">Tạo mới</span>
+</div>
+
+<div class="form-wrap">
+    <div class="km-card">
+
+        <!-- Card Header -->
+        <div class="km-card-head">
+            <div class="head-icon">
+                <i th:class="${km != null ? 'bi bi-pencil-fill' : 'bi bi-plus-circle-fill'}"></i>
+            </div>
+            <h3 th:text="${km != null ? 'Chỉnh sửa: ' + km.tenChienDich : 'Tạo khuyến mãi mới'}">Tạo khuyến mãi mới</h3>
+        </div>
+
+        <div class="km-body">
+            <form method="post" action="/admin?action=khuyenmai-save" id="kmForm">
+
+                <input th:if="${km != null}" type="hidden" name="id" th:value="${km.id}">
+
+                <!-- ── 1. THÔNG TIN CƠ BẢN ── -->
+                <div class="km-section">
+                    <div class="km-section-title">
+                        <i class="bi bi-info-circle"></i>&nbsp; Thông tin cơ bản
+                    </div>
+                    <div class="grid-2" style="margin-bottom:14px;">
+                        <div class="field">
+                            <label class="km-label">Tên chiến dịch <span class="req">*</span></label>
+                            <input type="text" name="tenChienDich" class="km-input"
+                                   placeholder="VD: Khai trương mùa hè"
+                                   th:value="${km != null ? km.tenChienDich : ''}" required>
+                        </div>
+                        <div class="field">
+                            <label class="km-label">Mã code <span class="req">*</span></label>
+                            <input type="text" name="maCode" class="km-input mono"
+                                   placeholder="VD: SUMMER2026"
+                                   th:value="${km != null ? km.maCode : ''}"
+                                   oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')"
+                                   required>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="km-label">Mô tả ngắn</label>
+                        <textarea name="moTa" class="km-input"
+                                  placeholder="Mô tả ngắn về chương trình khuyến mãi…"
+                                  th:text="${km != null ? km.moTa : ''}"></textarea>
+                    </div>
+                </div>
+
+                <!-- ── 2. LOẠI GIẢM GIÁ ── -->
+                <div class="km-section">
+                    <div class="km-section-title">
+                        <i class="bi bi-percent"></i>&nbsp; Loại giảm giá
+                    </div>
+                    <div class="field" style="margin-bottom:14px;">
+                        <label class="km-label">Hình thức giảm <span class="req">*</span></label>
+                        <div class="toggle-loai">
+                            <input type="radio" name="loaiGiam" id="loaiPercent" value="PERCENT"
+                                   th:checked="${km == null or km.loaiGiam == 'PERCENT'}">
+                            <label for="loaiPercent">
+                                <i class="bi bi-percent"></i> Theo phần trăm
+                            </label>
+                            <input type="radio" name="loaiGiam" id="loaiFixed" value="FIXED"
+                                   th:checked="${km != null and km.loaiGiam == 'FIXED'}">
+                            <label for="loaiFixed">
+                                <i class="bi bi-cash-coin"></i> Số tiền cố định
+                            </label>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label class="km-label" id="labelGiaTri">
+                                Mức giảm (%) <span class="req">*</span>
+                            </label>
+                            <input type="number" name="giaTriGiam" class="km-input"
+                                   id="inputGiaTri"
+                                   placeholder="VD: 20"
+                                   th:value="${km != null ? km.giaTriGiam : ''}"
+                                   min="0" step="any" required>
+                        </div>
+                        <div class="field" id="fieldGiamToiDa">
+                            <label class="km-label">Giảm tối đa (đ)</label>
+                            <input type="number" name="giamToiDa" class="km-input"
+                                   placeholder="VD: 50000"
+                                   th:value="${km != null ? km.giamToiDa : ''}"
+                                   min="0">
+                            <span class="hint">Để trống nếu không giới hạn mức giảm tối đa.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── 3. ĐIỀU KIỆN ── -->
+                <div class="km-section">
+                    <div class="km-section-title">
+                        <i class="bi bi-shield-check"></i>&nbsp; Điều kiện ràng buộc
+                    </div>
+                    <div class="grid-3" style="margin-bottom:14px;">
+                        <div class="field">
+                            <label class="km-label">Đơn tối thiểu (đ) <span class="req">*</span></label>
+                            <input type="number" name="donHangToiThieu" class="km-input"
+                                   placeholder="VD: 100000"
+                                   th:value="${km != null and km.donHangToiThieu != null ? km.donHangToiThieu : 0}"
+                                   min="0" required>
+                        </div>
+                        <div class="field">
+                            <label class="km-label">Tổng lượt dùng</label>
+                            <input type="number" name="tongLuotDung" class="km-input"
+                                   placeholder="Không giới hạn"
+                                   th:value="${km != null ? km.tongLuotDung : ''}"
+                                   min="1">
+                            <span class="hint">Để trống = không giới hạn</span>
+                        </div>
+                        <div class="field">
+                            <label class="km-label">Đối tượng <span class="req">*</span></label>
+                            <select name="doiTuong" class="km-input">
+                                <option value="ALL" th:selected="${km == null or km.doiTuong == 'ALL'}">Tất cả khách hàng</option>
+                                <option value="NEW" th:selected="${km != null and km.doiTuong == 'NEW'}">Khách hàng mới</option>
+                                <option value="VIP" th:selected="${km != null and km.doiTuong == 'VIP'}">Khách VIP</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="check-row">
+                        <input type="checkbox" name="moiUserMot" id="moiUserMot" value="1"
+                               th:checked="${km != null and km.moiUserMot}">
+                        <label for="moiUserMot">
+                            Mỗi người dùng chỉ được dùng <strong>1 lần</strong>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- ── 4. THỜI GIAN ── -->
+                <div class="km-section">
+                    <div class="km-section-title">
+                        <i class="bi bi-calendar-range"></i>&nbsp; Thời gian hiệu lực
+                    </div>
+                    <div class="grid-2" style="margin-bottom:14px;">
+                        <div class="field">
+                            <label class="km-label">Ngày / giờ bắt đầu <span class="req">*</span></label>
+                            <input type="datetime-local" name="ngayBatDau" class="km-input"
+                                   th:value="${km != null and km.ngayBatDau != null ? #temporals.format(km.ngayBatDau.toLocalDateTime(), 'yyyy-MM-dd''T''HH:mm') : ''}"
+                                   required>
+                        </div>
+                        <div class="field">
+                            <label class="km-label">Ngày / giờ kết thúc <span class="req">*</span></label>
+                            <input type="datetime-local" name="ngayKetThuc" class="km-input"
+                                   th:value="${km != null and km.ngayKetThuc != null ? #temporals.format(km.ngayKetThuc.toLocalDateTime(), 'yyyy-MM-dd''T''HH:mm') : ''}"
+                                   required>
+                        </div>
+                    </div>
+                    <div class="field" style="max-width:240px;">
+                        <label class="km-label">Trạng thái ban đầu</label>
+                        <select name="trangThai" class="km-input">
+                            <option value="ACTIVE" th:selected="${km == null or km.trangThai == 'ACTIVE'}">✅ Kích hoạt ngay</option>
+                            <option value="PAUSED" th:selected="${km != null and km.trangThai == 'PAUSED'}">⏸️ Tạm dừng</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- ── FOOTER ── -->
+                <div class="km-footer">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-floppy-fill"></i>
+                        <span th:text="${km != null ? 'Lưu thay đổi' : 'Tạo khuyến mãi'}">Tạo khuyến mãi</span>
+                    </button>
+                    <a th:href="@{/admin(action='khuyenmai')}" class="btn btn-outline">
+                        <i class="bi bi-x-lg"></i> Hủy
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateLoaiGiam() {
+    const isPercent = document.getElementById('loaiPercent').checked;
+    document.getElementById('fieldGiamToiDa').style.display = isPercent ? 'flex' : 'none';
+    document.getElementById('labelGiaTri').innerHTML =
+        (isPercent ? 'Mức giảm (%)' : 'Số tiền giảm (đ)') + ' <span class="req">*</span>';
+    document.getElementById('inputGiaTri').placeholder = isPercent ? 'VD: 20' : 'VD: 30000';
+}
+document.querySelectorAll('input[name=loaiGiam]').forEach(r => r.addEventListener('change', updateLoaiGiam));
+updateLoaiGiam();
+
+document.getElementById('kmForm').addEventListener('submit', function(e) {
+    const start = document.querySelector('[name=ngayBatDau]').value;
+    const end   = document.querySelector('[name=ngayKetThuc]').value;
+    if (start && end && end <= start) {
+        alert('Ngày kết thúc phải sau ngày bắt đầu!');
+        e.preventDefault();
+    }
+});
+</script>
+
+    </th:block>
+</body>
+</html>

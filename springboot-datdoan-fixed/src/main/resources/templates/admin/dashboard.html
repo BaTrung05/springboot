@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Thống kê','dashboard',~{:: content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+<style>
+/* ============================================
+   DASHBOARD – ORANGE & WHITE THEME
+   Nền trắng sạch · Cam sống động · Chữ đậm
+   ============================================ */
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --accent:       #f05a1a;
+  --accent-2:     #ff7a3d;
+  --accent-soft:  #fff4ee;
+  --accent-mid:   rgba(240,90,26,0.10);
+  --accent-glow:  rgba(240,90,26,0.18);
+  --surface:      #ffffff;
+  --surface-2:    #fdfaf8;
+  --surface-3:    #fff6f0;
+  --border:       #f0ece9;
+  --border-light: #f7f4f2;
+  --text-1:       #1a1410;
+  --text-2:       #5a4f47;
+  --text-3:       #a89890;
+  --green:        #1d7a48;
+  --green-bg:     #eaf6ef;
+  --red:          #c0392b;
+  --red-bg:       #fdf1f0;
+  --gold:         #d4920a;
+  --radius-card:  16px;
+  --radius-sm:    10px;
+  --shadow-card:  0 1px 2px rgba(240,90,26,0.04), 0 4px 16px rgba(0,0,0,0.05);
+  --gap:          16px;
+  font-family: 'Be Vietnam Pro', sans-serif;
+}
+
+/* ---- KPI overview row ---- */
+.dash-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.dash-kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 20px 22px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow .18s, border-color .18s;
+  position: relative;
+  overflow: hidden;
+}
+.dash-kpi::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  border-radius: 4px 0 0 4px;
+}
+.dash-kpi:hover {
+  box-shadow: 0 2px 8px rgba(240,90,26,0.08), 0 8px 24px rgba(0,0,0,0.07);
+  border-color: rgba(240,90,26,0.25);
+}
+.dash-kpi-icon {
+  width: 46px; height: 46px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.kpi-val {
+  font-size: 22px; font-weight: 700;
+  color: var(--text-1); line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+.kpi-lbl {
+  font-size: 11.5px; color: var(--text-3);
+  margin-top: 3px; letter-spacing: 0.1px;
+}
+.kpi-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; padding: 3px 9px;
+  border-radius: 20px; margin-top: 7px;
+  font-weight: 600; letter-spacing: 0.1px;
+}
+.kpi-up   { background: var(--green-bg); color: var(--green); }
+.kpi-down { background: var(--red-bg);   color: var(--red);   }
+
+/* ---- Generic card shell ---- */
+.dash-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.dash-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+.dash-card-head {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border-light);
+  background: linear-gradient(135deg, #fffaf8 0%, #ffffff 100%);
+}
+.dash-card-head h4 {
+  font-size: 13.5px; font-weight: 650;
+  color: var(--text-1); margin: 0;
+  display: flex; align-items: center; gap: 8px;
+  letter-spacing: -0.1px;
+}
+.dash-card-body { padding: 18px 20px; }
+
+/* ---- Chart ---- */
+.chart-wrap { position: relative; width: 100%; }
+
+/* ---- Tab group ---- */
+.tab-group { display: flex; gap: 4px; }
+.tab-btn {
+  font-size: 12px; padding: 4px 13px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--text-3);
+  cursor: pointer; transition: all .15s;
+  font-weight: 500;
+}
+.tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tab-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: var(--accent); box-shadow: 0 2px 8px var(--accent-glow); }
+
+/* ---- Top dishes ---- */
+.top-dish-row {
+  display: flex; align-items: center;
+  gap: 10px; padding: 9px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.top-dish-row:last-child { border-bottom: none; }
+.top-rank {
+  font-size: 12px; color: var(--text-3);
+  min-width: 20px; font-weight: 700;
+  text-align: center;
+}
+.top-rank.gold   { color: #d4a017; }
+.top-rank.silver { color: #8a9ba8; }
+.top-rank.bronze { color: #a0714f; }
+.top-name {
+  font-size: 13px; color: var(--text-2);
+  flex: 1; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.top-bar-wrap {
+  width: 80px; height: 5px;
+  background: var(--border-light);
+  border-radius: 3px; flex-shrink: 0;
+}
+.top-bar-fill {
+  height: 5px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.top-sold {
+  font-size: 12px; color: var(--text-3);
+  min-width: 28px; text-align: right;
+  font-weight: 500;
+}
+
+/* ---- Order status ---- */
+.order-status-row {
+  display: flex; align-items: center;
+  gap: 10px; padding: 9px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.order-status-row:last-child { border-bottom: none; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.status-name { font-size: 13px; color: var(--text-2); flex: 1; }
+.status-num  { font-size: 13px; font-weight: 650; color: var(--text-1); }
+.status-pct  { font-size: 12px; color: var(--text-3); min-width: 44px; text-align: right; }
+
+/* ---- VIP customers ---- */
+.vip-row {
+  display: flex; align-items: center;
+  gap: 11px; padding: 8px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.vip-row:last-child { border-bottom: none; }
+.vip-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.vip-name   { font-size: 13px; color: var(--text-1); flex: 1; font-weight: 500; }
+.vip-orders { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.vip-amount { font-size: 13px; font-weight: 650; color: var(--accent); white-space: nowrap; }
+
+/* ---- Star rating bars ---- */
+.star-bar-row { display: flex; align-items: center; gap: 9px; padding: 4px 0; }
+.star-lbl { font-size: 12px; color: var(--text-3); min-width: 26px; }
+.star-wrap { flex: 1; height: 5px; background: var(--border-light); border-radius: 3px; }
+.star-fill { height: 5px; border-radius: 3px; background: #f4b942; }
+.star-cnt  { font-size: 12px; color: var(--text-3); min-width: 28px; text-align: right; }
+
+/* ---- Rated dishes ---- */
+.rated-row {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 6px 0; font-size: 13px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-2);
+}
+.rated-row:last-child { border-bottom: none; }
+.rated-star { color: #f4b942; font-weight: 650; }
+
+/* ---- Month mini grid ---- */
+.month-mini-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.month-mini {
+  background: linear-gradient(135deg, var(--surface-3) 0%, var(--surface-2) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+.month-mini .mm-lbl { font-size: 11px; color: var(--text-3); margin-bottom: 5px; letter-spacing: 0.1px; }
+.month-mini .mm-val { font-size: 16px; font-weight: 700; color: var(--text-1); letter-spacing: -0.3px; }
+.mm-green { color: var(--green) !important; }
+.mm-red   { color: var(--red)   !important; }
+
+/* ---- Divider footer inside card ---- */
+.card-footer-stat {
+  margin-top: 14px; padding-top: 13px;
+  border-top: 1px solid var(--border-light);
+  display: flex; justify-content: space-between;
+  align-items: center;
+  font-size: 12px; color: var(--text-3);
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 1100px) {
+  .dash-overview { grid-template-columns: repeat(2, 1fr); }
+  .dash-row-2    { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .dash-overview { grid-template-columns: 1fr; }
+}
+</style>
+
+
+<div class="dash-overview">
+    <div class="dash-kpi">
+        <div class="dash-kpi-icon" style="background:#fff3f0;color:var(--accent);"><i class="bi bi-coin"></i></div>
+        <div>
+            <div class="kpi-val">
+                <span th:text="${#numbers.formatInteger(doanhThuHomNay, 3, 'COMMA')}"></span>đ
+            </div>
+            <div class="kpi-lbl">Doanh thu hôm nay</div>
+            <th:block th:if="${pctHomNay >= 0}">
+                <span class="kpi-badge kpi-up">+<span th:text="${pctHomNay}"></span>% so hôm qua</span>
+            </th:block>
+            <th:block th:unless="${pctHomNay >= 0}">
+                <span class="kpi-badge kpi-down"><span th:text="${pctHomNay}"></span>% so hôm qua</span>
+            </th:block>
+        </div>
+    </div>
+    <div class="dash-kpi">
+        <div class="dash-kpi-icon" style="background:#fff8e6;color:#f39c12;"><i class="bi bi-receipt"></i></div>
+        <div>
+            <div class="kpi-val" th:text="${tongDonHang}"></div>
+            <div class="kpi-lbl">Tổng đơn hàng</div>
+            <span class="kpi-badge kpi-up">+<span th:text="${donHomNay}"></span> hôm nay</span>
+        </div>
+    </div>
+    <div class="dash-kpi">
+        <div class="dash-kpi-icon" style="background:#e8f5e9;color:#27ae60;"><i class="bi bi-people"></i></div>
+        <div>
+            <div class="kpi-val" th:text="${tongKhachHang}"></div>
+            <div class="kpi-lbl">Khách hàng</div>
+            <span class="kpi-badge kpi-up">+<span th:text="${khachMoiTuan}"></span> mới tuần này</span>
+        </div>
+    </div>
+    <div class="dash-kpi">
+        <div class="dash-kpi-icon" style="background:#fff3e0;color:#e67e22;"><i class="bi bi-star"></i></div>
+        <div>
+            <div class="kpi-val"><span th:text="${diemDanhGia}"></span> <span style="font-size:14px;color:#bbb;">/ 5</span></div>
+            <div class="kpi-lbl">Đánh giá trung bình</div>
+            <span class="kpi-badge" style="background:#fff3e0;color:#e67e22;"><span th:text="${tongDanhGia}"></span> lượt đánh giá</span>
+        </div>
+    </div>
+</div>
+
+
+<div class="dash-card" style="margin-bottom:var(--gap);">
+    <div class="dash-card-head">
+        <h4><i class="bi bi-bar-chart-line" style="color:var(--accent);"></i> Biểu đồ doanh thu </h4>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 10px;">
+                <i class="bi bi-calendar-range" style="color:var(--accent);font-size:13px;"></i>
+                <input type="date" id="dateFrom" style="border:none;background:transparent;font-size:12px;color:#555;outline:none;cursor:pointer;max-width:120px;" />
+                <span style="color:#bbb;font-size:12px;">&#8594;</span>
+                <input type="date" id="dateTo"   style="border:none;background:transparent;font-size:12px;color:#555;outline:none;cursor:pointer;max-width:120px;" />
+                <button onclick="applyDateRange()" style="background:linear-gradient(135deg,#f05a1a,#ff7a3d);color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600;box-shadow:0 2px 6px rgba(240,90,26,0.3);">Lọc</button>
+                <button onclick="resetDateRange()" style="background:transparent;color:#aaa;border:1px solid #e0e0e0;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer;">&#8635;</button>
+            </div>
+            <div class="tab-group">
+                <button class="tab-btn active" id="btnWeek"  onclick="switchRevenue('week',this)">7 ngày</button>
+                <button class="tab-btn"        id="btnMonth" onclick="switchRevenue('month',this)">Tháng</button>
+            </div>
+        </div>
+    </div>
+    <div class="dash-card-body">
+        <div id="chartLoading" style="display:none;text-align:center;padding:20px 0;color:#aaa;font-size:13px;">Đang tải...</div>
+        <div class="chart-wrap" style="height:240px;">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+</div>
+
+
+
+<div class="dash-row-2">
+    <div class="dash-card">
+        <div class="dash-card-head"><h4><i class="bi bi-calendar3" style="color:var(--accent);"></i> Thống kê tháng</h4></div>
+        <div class="dash-card-body">
+            <div class="month-mini-grid">
+                <div class="month-mini">
+                    <div class="mm-lbl">Tháng này</div>
+                    <div class="mm-val"><span th:text="${#numbers.formatInteger(doanhThuThang, 3, 'COMMA')}"></span>đ</div>
+                </div>
+                <div class="month-mini">
+                    <div class="mm-lbl">Tháng trước</div>
+                    <div class="mm-val"><span th:text="${#numbers.formatInteger(doanhThuThangTruoc, 3, 'COMMA')}"></span>đ</div>
+                </div>
+                <div class="month-mini">
+                    <div class="mm-lbl">Năm nay</div>
+                    <div class="mm-val"><span th:text="${#numbers.formatInteger(doanhThuNam, 3, 'COMMA')}"></span>đ</div>
+                </div>
+                <div class="month-mini">
+                    <div class="mm-lbl">Tăng trưởng</div>
+                    <th:block th:if="${pctThang >= 0}">
+                        <div class="mm-val mm-green">+<span th:text="${pctThang}"></span>%</div>
+                    </th:block>
+                    <th:block th:unless="${pctThang >= 0}">
+                        <div class="mm-val mm-red"><span th:text="${pctThang}"></span>%</div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="dash-card">
+        <div class="dash-card-head"><h4><i class="bi bi-clock" style="color:var(--accent);"></i> Khung giờ đông khách</h4></div>
+        <div class="dash-card-body">
+            <div class="chart-wrap" style="height:150px;">
+                <canvas id="hourChart" role="img" aria-label="Số đơn theo khung giờ">Thống kê theo giờ.</canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="dash-row-2">
+    <div class="dash-card">
+        <div class="dash-card-head"><h4><i class="bi bi-trophy" style="color:var(--accent);"></i> Top 5 món bán chạy</h4></div>
+        <div class="dash-card-body">
+            <th:block th:each="m, stStat : ${topMon}">
+                <div class="top-dish-row">
+                    <span th:class="'top-rank ' + (${stStat.index == 0} ? 'gold' : (${stStat.index == 1} ? 'silver' : (${stStat.index == 2} ? 'bronze' : '')))">
+                        [[${stStat.index + 1}]]
+                    </span>
+                    <span class="top-name" th:text="${m.tenMon}"></span>
+                    <div class="top-bar-wrap">
+                        <div class="top-bar-fill" th:style="'width:' + ${m.phanTram} + '%;'"></div>
+                    </div>
+                    <span class="top-sold" th:text="${m.soLuong}"></span>
+                </div>
+            </th:block>
+            <th:block th:if="${#lists.isEmpty(topMon)}">
+                <p style="color:#aaa;font-size:13px;text-align:center;padding:20px 0;">Chưa có dữ liệu</p>
+            </th:block>
+        </div>
+    </div>
+    <div class="dash-card">
+        <div class="dash-card-head"><h4><i class="bi bi-pie-chart" style="color:var(--accent);"></i> Trạng thái đơn hàng</h4></div>
+        <div class="dash-card-body">
+            <div class="order-status-row">
+                <span class="status-dot" style="background:#27ae60;"></span>
+                <span class="status-name">Hoàn thành</span>
+                <span class="status-num" th:text="${donHoanThanh}"></span>
+                <span class="status-pct">
+                    <th:block th:if="${tongDonHang > 0}">
+                        <span th:text="${#numbers.formatInteger(donHoanThanh * 100.0 / tongDonHang, 3, 'COMMA')}"></span>%
+                    </th:block>
+                </span>
+            </div>
+            <div class="order-status-row">
+                <span class="status-dot" style="background:#3498db;"></span>
+                <span class="status-name">Đang giao</span>
+                <span class="status-num" th:text="${donDangGiao}"></span>
+                <span class="status-pct">
+                    <th:block th:if="${tongDonHang > 0}">
+                        <span th:text="${#numbers.formatInteger(donDangGiao * 100.0 / tongDonHang, 3, 'COMMA')}"></span>%
+                    </th:block>
+                </span>
+            </div>
+            <div class="order-status-row">
+                <span class="status-dot" style="background:#f39c12;"></span>
+                <span class="status-name">Đang chế biến</span>
+                <span class="status-num" th:text="${donCheBien}"></span>
+                <span class="status-pct">
+                    <th:block th:if="${tongDonHang > 0}">
+                        <span th:text="${#numbers.formatInteger(donCheBien * 100.0 / tongDonHang, 3, 'COMMA')}"></span>%
+                    </th:block>
+                </span>
+            </div>
+            <div class="order-status-row">
+                <span class="status-dot" style="background:#95a5a6;"></span>
+                <span class="status-name">Chờ xác nhận</span>
+                <span class="status-num" th:text="${donChoXacNhan}"></span>
+                <span class="status-pct">
+                    <th:block th:if="${tongDonHang > 0}">
+                        <span th:text="${#numbers.formatInteger(donChoXacNhan * 100.0 / tongDonHang, 3, 'COMMA')}"></span>%
+                    </th:block>
+                </span>
+            </div>
+            <div class="order-status-row">
+                <span class="status-dot" style="background:#e74c3c;"></span>
+                <span class="status-name">Đã hủy</span>
+                <span class="status-num" th:text="${donHuy}"></span>
+                <span class="status-pct">
+                    <th:block th:if="${tongDonHang > 0}">
+                        <span th:text="${#numbers.formatInteger(donHuy * 100.0 / tongDonHang, 3, 'COMMA')}"></span>%
+                    </th:block>
+                </span>
+            </div>
+            <div style="margin-top:14px;padding-top:13px;border-top:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-3);">
+                <span>Tỉ lệ hủy đơn</span>
+                <span style="color:#e74c3c;font-weight:600;" th:text="${tiLeHuy} + '%'"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="dash-row-2">
+    <div class="dash-card">
+        <div class="dash-card-head"><h4><i class="bi bi-person-badge" style="color:var(--accent);"></i> Khách hàng VIP</h4></div>
+        <div class="dash-card-body">
+            
+            <th:block th:each="kh, stStat : ${khachVip}">
+                
+                
+                
+                
+                <div class="vip-row">
+                    <div class="vip-avatar" th:style="|background:${stStat.index == 0 ? '#fff3f0' : (stStat.index == 1 ? '#e8f5e9' : (stStat.index == 2 ? '#fff8e6' : '#eff6ff'))};color:${stStat.index == 0 ? '#ee4d2d' : (stStat.index == 1 ? '#27ae60' : (stStat.index == 2 ? '#f39c12' : '#1d4ed8'))}|"
+                         th:text="${kh.initials}">
+                    </div>
+                    <span class="vip-name" th:text="${kh.hoTen}"></span>
+                    <span class="vip-orders"><span th:text="${kh.soDon}"></span> đơn</span>
+                    <span class="vip-amount">
+                        <span th:text="${#numbers.formatInteger(kh.tongTien, 3, 'COMMA')}"></span>đ
+                    </span>
+                </div>
+            </th:block>
+            <th:block th:if="${#lists.isEmpty(khachVip)}">
+                <p style="color:#aaa;font-size:13px;text-align:center;padding:20px 0;">Chưa có dữ liệu</p>
+            </th:block>
+        </div>
+    </div>
+
+    <div class="dash-card">
+        <div class="dash-card-head"><h4><i class="bi bi-star-half" style="color:var(--accent);"></i> Thống kê đánh giá</h4></div>
+        <div class="dash-card-body">
+            <div style="display:flex;gap:1.5rem;align-items:flex-start;flex-wrap:wrap;">
+                <div style="text-align:center;min-width:90px;">
+                    <div style="font-size:40px;font-weight:700;color:var(--text-1);line-height:1;letter-spacing:-1px;" th:text="${diemDanhGia}"></div>
+                    <div style="font-size:16px;color:#f4b942;margin:5px 0;letter-spacing:2px;">★★★★★</div>
+                    <div style="font-size:12px;color:var(--text-3);"><span th:text="${tongDanhGia}"></span> lượt</div>
+                </div>
+                <div style="flex:1;min-width:150px;">
+                    
+                    
+                    
+                    <th:block th:each="i : ${#numbers.sequence(5,1,-1)}">
+                        <div class="star-bar-row">
+                            <span class="star-lbl" th:text="${i} + ' ★'"></span>
+                            <div class="star-wrap">
+                                <div class="star-fill"
+                                     th:style="'width:' + (${tongSao > 0 ? thongKeSao[i] * 100 / tongSao : 0}) + '%;' + (${i <= 2} ? 'background:#e74c3c;' : (${i == 3} ? 'background:#bbb;' : 'background:#f39c12;'))"></div>
+                            </div>
+                            <span class="star-cnt" th:text="${thongKeSao[i]}"></span>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+            <th:block th:if="${not #lists.isEmpty(topRatedMon)}">
+                <div style="margin-top:14px;padding-top:12px;border-top:1px solid #f5f5f5;">
+                    <div style="font-size:11.5px;color:var(--text-3);margin-bottom:8px;font-weight:650;text-transform:uppercase;letter-spacing:0.5px;">Món được yêu thích nhất</div>
+                    <th:block th:each="r : ${topRatedMon}">
+                        <div class="rated-row">
+                            <span th:text="${r.tenMon}"></span>
+                            <span class="rated-star">★ <span th:text="${r.diemTB}"></span></span>
+                        </div>
+                    </th:block>
+                </div>
+            </th:block>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+var weekLabels  = /*[[${chartLabels7}]]*/ [];
+var weekData    = /*[[${chartData7}]]*/ [];
+var monthLabels = /*[[${chartLabels12}]]*/ [];
+var monthData   = /*[[${chartData12}]]*/ [];
+var gioData     = /*[[${chartDataGio}]]*/ [];
+var ctx = '';
+
+var chartOptions = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+        y: {
+            ticks: {
+                font: { size: 11 }, color: '#aaa',
+                callback: function(v) {
+                    if (v >= 1000000) return (v/1000000).toFixed(1) + 'M';
+                    if (v >= 1000)    return (v/1000).toFixed(0) + 'K';
+                    return v;
+                }
+            },
+            grid: { color: 'rgba(0,0,0,0.05)' }
+        },
+        x: { ticks: { font: { size: 11 }, color: '#aaa' }, grid: { display: false } }
+    }
+};
+
+var revenueChart = new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+        labels: weekLabels,
+        datasets: [{
+            label: 'Doanh thu',
+            data: weekData,
+            backgroundColor: 'rgba(240,90,26,0.12)',
+            borderColor: '#f05a1a',
+            borderWidth: 1.5,
+            borderRadius: 5
+        }]
+    },
+    options: chartOptions
+});
+
+// ---- Tab 7 ngay / Thang ----
+function switchRevenue(period, el) {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    el.classList.add('active');
+    // Xoa chon ngay khi bam tab
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value   = '';
+    var d = period === 'week'
+        ? { l: weekLabels, v: weekData }
+        : { l: monthLabels, v: monthData };
+    revenueChart.data.labels = d.l;
+    revenueChart.data.datasets[0].data = d.v;
+    revenueChart.update();
+}
+
+// ---- Loc theo khoang thoi gian ----
+function applyDateRange() {
+    var from = document.getElementById('dateFrom').value;
+    var to   = document.getElementById('dateTo').value;
+    if (!from || !to) { alert('Vui long chon ca ngay bat dau va ket thuc!'); return; }
+    if (from > to)    { alert('Ngay bat dau phai truoc ngay ket thuc!'); return; }
+
+    // Bo active tab
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+
+    var loading = document.getElementById('chartLoading');
+    loading.style.display = 'block';
+    document.getElementById('revenueChart').style.opacity = '0.3';
+
+    fetch(ctx + '/admin?action=donhang-chart-range&from=' + from + '&to=' + to)
+        .then(function(r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(function(data) {
+            loading.style.display = 'none';
+            document.getElementById('revenueChart').style.opacity = '1';
+            revenueChart.data.labels = data.labels;
+            revenueChart.data.datasets[0].data = data.values;
+            revenueChart.update();
+        })
+        .catch(function(err) {
+            loading.style.display = 'none';
+            document.getElementById('revenueChart').style.opacity = '1';
+            console.error('Chart range error:', err);
+            alert('Loi: ' + err.message);
+        });
+}
+
+function resetDateRange() {
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value   = '';
+    var btnWeek = document.getElementById('btnWeek');
+    btnWeek.classList.add('active');
+    revenueChart.data.labels = weekLabels;
+    revenueChart.data.datasets[0].data = weekData;
+    revenueChart.update();
+}
+
+// ---- Biểu đồ khung giờ ----
+// Chỉ hiển thị từ 7h-22h
+var gioLabels = ['7h','8h','9h','10h','11h','12h','13h','14h','15h','16h','17h','18h','19h','20h','21h','22h'];
+var gioSlice  = gioData.slice(7, 23);
+
+new Chart(document.getElementById('hourChart'), {
+    type: 'line',
+    data: {
+        labels: gioLabels,
+        datasets: [{
+            data: gioSlice,
+            borderColor: '#f05a1a',
+            backgroundColor: 'rgba(240,90,26,0.08)',
+            fill: true, tension: 0.4, pointRadius: 3,
+            pointBackgroundColor: '#f05a1a'
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { display: false },
+            x: { ticks: { font: { size: 10 }, color: '#aaa' }, grid: { display: false } }
+        }
+    }
+});
+</script>
+
+
+<div class="dash-row-2" style="margin-bottom:20px;">
+
+    
+    <div class="dash-card">
+        <div class="dash-card-head">
+            <h4><i class="bi bi-megaphone-fill" style="color:var(--accent);"></i> Thống kê khiếu nại</h4>
+            <a th:href="@{/admin?action=khieunai}"
+               style="font-size:12px;color:var(--accent);text-decoration:none;font-weight:600;opacity:.85;">Xem tất cả →</a>
+        </div>
+        <div class="dash-card-body">
+            <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:70px;background:var(--accent-soft);border-radius:10px;padding:12px 14px;text-align:center;">
+                    <div style="font-size:22px;font-weight:700;color:var(--accent);" th:text="${tongKhieuNai}"></div>
+                    <div style="font-size:11px;color:#aaa;margin-top:2px;">Tổng</div>
+                </div>
+                <div style="flex:1;min-width:70px;background:#fff8e6;border-radius:10px;padding:12px 14px;text-align:center;">
+                    <div style="font-size:22px;font-weight:700;color:#f39c12;" th:text="${knChuaXuLy}"></div>
+                    <div style="font-size:11px;color:#aaa;margin-top:2px;">Chưa xử lý</div>
+                </div>
+                <div style="flex:1;min-width:70px;background:#eff6ff;border-radius:10px;padding:12px 14px;text-align:center;">
+                    <div style="font-size:22px;font-weight:700;color:#1d4ed8;" th:text="${knDangXuLy}"></div>
+                    <div style="font-size:11px;color:#aaa;margin-top:2px;">Đang xử lý</div>
+                </div>
+                <div style="flex:1;min-width:70px;background:#f0fdf4;border-radius:10px;padding:12px 14px;text-align:center;">
+                    <div style="font-size:22px;font-weight:700;color:#15803d;" th:text="${knDaGiaiQuyet}"></div>
+                    <div style="font-size:11px;color:#aaa;margin-top:2px;">Đã giải quyết</div>
+                </div>
+                <div style="flex:1;min-width:70px;background:#fef2f2;border-radius:10px;padding:12px 14px;text-align:center;">
+                    <div style="font-size:22px;font-weight:700;color:#dc2626;" th:text="${knTuChoi}"></div>
+                    <div style="font-size:11px;color:#aaa;margin-top:2px;">Từ chối</div>
+                </div>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-3);font-weight:650;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px;">Loại vấn đề phổ biến</div>
+            <th:block th:each="lk : ${topLoaiKhieuNai}">
+                <div class="top-dish-row">
+                    <span class="top-name" th:text="${lk['loaiVanDe']}"></span>
+                    <div class="top-bar-wrap">
+                        <div class="top-bar-fill" th:style="'width:' + ${lk['phanTram']} + '%;'"></div>
+                    </div>
+                    <span class="top-sold" th:text="${lk['soLuong']}"></span>
+                </div>
+            </th:block>
+            <th:block th:if="${#lists.isEmpty(topLoaiKhieuNai)}">
+                <p style="color:#aaa;font-size:13px;text-align:center;padding:10px 0;">Chưa có dữ liệu</p>
+            </th:block>
+            <div style="margin-top:14px;padding-top:13px;border-top:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-3);">
+                <span>Tỉ lệ giải quyết</span>
+                <span style="color:#15803d;font-weight:600;"><span th:text="${tiLeGiaiQuyet}"></span>%</span>
+            </div>
+        </div>
+    </div>
+
+    
+    <div class="dash-card">
+        <div class="dash-card-head">
+            <h4><i class="bi bi-award-fill" style="color:var(--accent);"></i> Hạng thành viên</h4>
+            <a th:href="@{/admin?action=hangtv}"
+               style="font-size:12px;color:var(--accent);text-decoration:none;font-weight:600;opacity:.85;">Chi tiết →</a>
+        </div>
+        <div class="dash-card-body">
+            <div style="display:flex;gap:16px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+                <div style="width:120px;height:120px;flex-shrink:0;">
+                    <canvas id="hangTVChart"></canvas>
+                </div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="width:10px;height:10px;border-radius:50%;background:#cd7f32;flex-shrink:0;"></span>
+                        <span style="font-size:13px;color:#333;flex:1;">🥉 Đồng</span>
+                        <span style="font-size:13px;font-weight:600;" th:text="${hangDong}"></span>
+                        <span style="font-size:11px;color:#aaa;min-width:36px;text-align:right;">
+                            <th:block th:if="${tongThanhVien > 0}"><span th:text="${#numbers.formatInteger(hangDong * 100.0 / tongThanhVien, 3, 'COMMA')}"></span>%</th:block>
+                        </span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="width:10px;height:10px;border-radius:50%;background:#95a5a6;flex-shrink:0;"></span>
+                        <span style="font-size:13px;color:#333;flex:1;">🥈 Bạc</span>
+                        <span style="font-size:13px;font-weight:600;" th:text="${hangBac}"></span>
+                        <span style="font-size:11px;color:#aaa;min-width:36px;text-align:right;">
+                            <th:block th:if="${tongThanhVien > 0}"><span th:text="${#numbers.formatInteger(hangBac * 100.0 / tongThanhVien, 3, 'COMMA')}"></span>%</th:block>
+                        </span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="width:10px;height:10px;border-radius:50%;background:#f1c40f;flex-shrink:0;"></span>
+                        <span style="font-size:13px;color:#333;flex:1;">🥇 Vàng</span>
+                        <span style="font-size:13px;font-weight:600;" th:text="${hangVang}"></span>
+                        <span style="font-size:11px;color:#aaa;min-width:36px;text-align:right;">
+                            <th:block th:if="${tongThanhVien > 0}"><span th:text="${#numbers.formatInteger(hangVang * 100.0 / tongThanhVien, 3, 'COMMA')}"></span>%</th:block>
+                        </span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="width:10px;height:10px;border-radius:50%;background:#00d4ff;flex-shrink:0;"></span>
+                        <span style="font-size:13px;color:#333;flex:1;">💎 Kim Cương</span>
+                        <span style="font-size:13px;font-weight:600;" th:text="${hangKimCuong}"></span>
+                        <span style="font-size:11px;color:#aaa;min-width:36px;text-align:right;">
+                            <th:block th:if="${tongThanhVien > 0}"><span th:text="${#numbers.formatInteger(hangKimCuong * 100.0 / tongThanhVien, 3, 'COMMA')}"></span>%</th:block>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div style="padding-top:12px;border-top:1px solid #f5f5f5;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#888;">
+                <span>Tổng thành viên có hạng</span>
+                <span style="color:#222;font-weight:700;font-size:14px;" th:text="${tongThanhVien}"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+var hangDong     = /*[[${hangDong}]]*/ 0;
+var hangBac      = /*[[${hangBac}]]*/ 0;
+var hangVang     = /*[[${hangVang}]]*/ 0;
+var hangKimCuong = /*[[${hangKimCuong}]]*/ 0;
+
+new Chart(document.getElementById('hangTVChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Dong', 'Bac', 'Vang', 'Kim Cuong'],
+        datasets: [{
+            data: [hangDong, hangBac, hangVang, hangKimCuong],
+            backgroundColor: ['#cd7f32','#95a5a6','#f1c40f','#00d4ff'],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.label + ': ' + context.parsed + ' nguoi';
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+    </th:block>
+</body>
+</html>

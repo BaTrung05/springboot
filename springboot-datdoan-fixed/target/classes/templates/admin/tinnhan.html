@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Tin nhắn','tinnhan',~{::content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+<style>
+/* ── Override layout để chat full height ── */
+html, body { height: 100%; }
+.main-wrap { height: 100vh; overflow: hidden; }
+.page-content { padding: 0 !important; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+/* ── Chat layout ───────────────────────────────────── */
+.chat-layout {
+    flex: 1; display: flex; overflow: hidden;
+}
+
+/* Conversation list */
+.conv-panel {
+    width: 280px; min-width: 280px;
+    background: #fff;
+    border-right: 1px solid rgba(0,0,0,0.07);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+}
+.conv-panel-header {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+.conv-panel-header h2 { font-size: 15px; font-weight: 700; color: #1a1612; }
+.conv-search {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+.conv-search input {
+    width: 100%; background: #f3f4f6; border: none; border-radius: 10px;
+    padding: 8px 14px; font-size: 12.5px; outline: none; font-family: inherit; color: #374151;
+}
+.conv-list { flex: 1; overflow-y: auto; }
+.conv-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; cursor: pointer; border-bottom: 1px solid rgba(0,0,0,0.04);
+    transition: background 0.12s; position: relative;
+}
+.conv-item:hover { background: #fafaf8; }
+.conv-item.active { background: #fff8f3; border-left: 3px solid #f26522; padding-left: 13px; }
+.conv-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.conv-info { flex: 1; min-width: 0; }
+.conv-name { font-size: 13px; font-weight: 600; color: #1a1612; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-preview { font-size: 11.5px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.conv-item.has-unread .conv-name { color: #111827; font-weight: 700; }
+.conv-item.has-unread .conv-preview { color: #374151; font-weight: 500; }
+.conv-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+.conv-time { font-size: 10.5px; color: #d1d5db; }
+.unread-pill {
+    background: #f26522; color: #fff; font-size: 10px; font-weight: 700;
+    min-width: 18px; height: 18px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center; padding: 0 5px;
+}
+.conv-empty { padding: 32px 16px; text-align: center; color: #9ca3af; font-size: 13px; }
+
+/* Chat window */
+.chat-window {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    background: #f8f7f5;
+}
+.chat-window-empty {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; color: #9ca3af;
+}
+.chat-window-empty i { font-size: 48px; color: #d1d5db; }
+.chat-window-empty p { font-size: 14px; }
+.chat-header {
+    background: #fff; padding: 12px 20px;
+    border-bottom: 1px solid rgba(0,0,0,0.07);
+    display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+.chat-header .name { font-size: 14px; font-weight: 700; color: #1a1612; }
+.chat-header .email-small { font-size: 11.5px; color: #9ca3af; }
+.online-indicator { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #6b7280; }
+.dot-green { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block; }
+.dot-gray  { width: 7px; height: 7px; border-radius: 50%; background: #d1d5db; display: inline-block; }
+
+/* Messages */
+.messages {
+    flex: 1; overflow-y: auto; padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 10px;
+}
+.msg-row { display: flex; padding: 0 4px; }
+.msg-row.from-admin { justify-content: flex-end; }
+.msg-row.from-customer { justify-content: flex-start; }
+.msg-row > div { max-width: 65%; min-width: 0; }
+.msg-row.from-admin > div { text-align: right; }
+.msg-row.from-customer > div { text-align: left; }
+.bubble {
+    display: inline-block;
+    max-width: 100%; padding: 9px 14px; border-radius: 16px;
+    font-size: 13px; line-height: 1.5;
+}
+.bubble-admin { background: #f26522; color: #fff; border-bottom-right-radius: 4px; }
+.bubble-customer { background: #fff; color: #1a1612; border: 1px solid rgba(0,0,0,0.07); border-bottom-left-radius: 4px; }
+.msg-meta { font-size: 10.5px; color: #b0a99e; margin-top: 3px; text-align: right; }
+.msg-row.from-customer .msg-meta { text-align: left; }
+
+/* Chat input */
+.chat-input-bar {
+    background: #fff; padding: 12px 20px;
+    border-top: 1px solid rgba(0,0,0,0.07);
+    display: flex; gap: 10px; align-items: flex-end; flex-shrink: 0;
+}
+.chat-input-bar textarea {
+    flex: 1; border: 1.5px solid rgba(0,0,0,0.1); border-radius: 14px;
+    padding: 10px 14px; font-size: 13px; font-family: inherit;
+    outline: none; resize: none; min-height: 42px; max-height: 120px;
+    line-height: 1.4; transition: border-color 0.15s;
+    color: #1a1612; background: #f8f7f5;
+}
+.chat-input-bar textarea:focus { border-color: #f26522; }
+.chat-input-bar textarea::placeholder { color: #b0a99e; }
+.send-btn {
+    width: 42px; height: 42px; background: #f26522; border: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: background 0.15s, transform 0.1s; flex-shrink: 0;
+}
+.send-btn:hover { background: #d4521a; }
+.send-btn:active { transform: scale(0.93); }
+.send-btn i { color: #fff; font-size: 17px; }
+
+/* Loading skeleton */
+.skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 8px; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* Card đơn hàng — hiển thị ở admin */
+.order-card-bubble {
+    display: inline-block;      /* ← thêm */
+    text-align: left;           /* ← thêm */
+    background: #fff;
+    border: 1.5px solid #f26522;
+    border-radius: 14px;
+    padding: 11px 14px;
+    min-width: 220px;
+    max-width: 300px;
+    font-size: 13px;
+}
+.order-card-bubble .ocb-id {
+    font-weight: 700; color: #f26522; font-size: 13.5px; margin-bottom: 3px;
+}
+.order-card-bubble .ocb-status {
+    font-size: 12px; color: #6b7280; margin-bottom: 8px;
+}
+.order-card-bubble .ocb-item {
+    display: flex; justify-content: space-between;
+    font-size: 12.5px; color: #374151; padding: 2px 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+.order-card-bubble .ocb-item:last-child { border-bottom: none; }
+.order-card-bubble .ocb-total {
+    font-weight: 700; color: #f26522; margin-top: 7px; font-size: 13px; text-align: right;
+}
+/* ── Card khiếu nại — hiển thị trong chat ── */
+.complaint-card-bubble {
+    display: inline-block;
+    text-align: left;
+    background: #fff;
+    border: 1.5px solid #ea580c;
+    border-radius: 14px;
+    padding: 11px 14px;
+    min-width: 230px;
+    max-width: 320px;
+    font-size: 13px;
+}
+.complaint-card-bubble .ccb-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+}
+.complaint-card-bubble .ccb-id {
+    font-weight: 700; color: #ea580c; font-size: 13.5px;
+}
+.complaint-card-bubble .ccb-status {
+    font-size: 11px; font-weight: 700; padding: 2px 8px;
+    border-radius: 999px; background: #fff7ed; color: #c2410c;
+}
+.complaint-card-bubble hr.ccb-divider {
+    border: none; border-top: 1px solid #fee2e2; margin: 7px 0;
+}
+.complaint-card-bubble .ccb-row {
+    display: flex; gap: 6px; align-items: flex-start;
+    font-size: 12.5px; color: #374151; padding: 3px 0;
+}
+.complaint-card-bubble .ccb-row .ccb-label {
+    color: #9ca3af; min-width: 72px; flex-shrink: 0;
+}
+.complaint-card-bubble .ccb-row .ccb-val {
+    font-weight: 600; color: #1a1612;
+}
+.ccb-resolve-btn {
+    margin-top: 10px; width: 100%; padding: 7px;
+    background: linear-gradient(135deg, #f26522 0%, #e05210 100%);
+    color: #fff; border: none; border-radius: 9px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 2px 6px rgba(242,101,34,.28);
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: opacity .15s;
+}
+.ccb-resolve-btn:hover { opacity: 0.85; }
+.ccb-resolve-btn:disabled { background: #9ca3af; cursor: default; box-shadow: none; }
+
+/* ── Modal xử lý khiếu nại ── */
+.kn-modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.48); z-index: 2000;
+    align-items: center; justify-content: center;
+}
+.kn-modal-overlay.show { display: flex; }
+.kn-modal-box {
+    background: #fff; border-radius: 18px; width: min(520px, 95vw);
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.20); padding: 28px 30px;
+    animation: kn-slidein .22s ease;
+}
+@keyframes kn-slidein { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.kn-modal-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;
+}
+.kn-modal-header h3 { font-size: 17px; font-weight: 700; color: #1a1612; }
+.kn-modal-close {
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: #f1f5f9; color: #64748b; cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; transition: .15s;
+}
+.kn-modal-close:hover { background: #e2e8f0; }
+.kn-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.kn-info-item label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: #9ca3af; font-weight: 600; display: block; margin-bottom: 3px; }
+.kn-info-item span { font-size: 13.5px; font-weight: 600; color: #1a1612; }
+.kn-section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: #9ca3af; font-weight: 600; margin-bottom: 8px; display: block; }
+.kn-pt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.kn-pt-card {
+    border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 10px 12px;
+    cursor: pointer; transition: all .15s; background: #fff;
+    display: flex; align-items: flex-start; gap: 8px;
+}
+.kn-pt-card:hover { border-color: #f26522; background: #fff8f3; }
+.kn-pt-card.selected { border-color: #f26522; background: #fff8f3; box-shadow: 0 0 0 2px rgba(242,101,34,.18); }
+.kn-pt-card input[type=radio] { margin-top: 2px; accent-color: #f26522; flex-shrink: 0; }
+.kn-pt-card-text strong { font-size: 12.5px; font-weight: 700; color: #1a1612; display: block; }
+.kn-pt-card-text span { font-size: 11.5px; color: #6b7280; }
+.kn-ghichu {
+    width: 100%; border: 1.5px solid #e5e7eb; border-radius: 9px;
+    padding: 9px 12px; font-size: 13px; font-family: inherit;
+    resize: vertical; min-height: 72px; outline: none;
+    transition: border-color .15s; color: #374151;
+    margin-bottom: 18px; box-sizing: border-box;
+}
+.kn-ghichu:focus { border-color: #f26522; }
+.kn-btn-cancel {
+    padding: 8px 18px; border: 1.5px solid #e5e7eb; border-radius: 9px;
+    background: #fff; color: #374151; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: .15s;
+}
+.kn-btn-cancel:hover { background: #f1f5f9; }
+.kn-btn-submit {
+    padding: 8px 20px; border: none; border-radius: 9px;
+    background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+    color: #fff; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    box-shadow: 0 2px 8px rgba(21,128,61,.28); transition: opacity .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.kn-btn-submit:hover { opacity: 0.88; }
+.kn-btn-submit:disabled { background: #9ca3af; cursor: default; box-shadow: none; }
+
+.complaint-card-bubble .ccb-loai-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: #f0f9ff; color: #0369a1;
+}
+
+.mon-tuvan-card {
+    background: #fff; border: 1.5px solid #ede8e0;
+    border-radius: 14px; overflow: hidden;
+    max-width: 260px; cursor: default;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+}
+.mtc-img { width: 100%; height: 110px; object-fit: cover; display: block; }
+.mtc-img-placeholder { width: 100%; height: 60px; background: #f5f2ed; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.mtc-body { padding: 10px 12px; }
+.mtc-label { font-size: 10px; font-weight: 700; color: #f26522; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.mtc-name  { font-size: 14px; font-weight: 800; color: #1a1612; margin-bottom: 5px; }
+.mtc-row   { display: flex; justify-content: space-between; align-items: center; }
+.mtc-stars { font-size: 12px; color: #f26522; }
+.mtc-price { font-size: 13px; font-weight: 800; color: #f26522; }
+.mtc-cnt   { font-size: 11px; color: #9a9089; margin-top: 3px; }
+.mtc-cta {
+    margin-top: 9px; width: 100%; padding: 7px;
+    background: linear-gradient(135deg, #f26522 0%, #e05210 100%);
+    color: #fff; border: none; border-radius: 9px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 2px 6px rgba(242,101,34,.28);
+}
+/* Bubble đơn hàng đẹp hơn */
+.order-card-bubble .ocb-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px;
+}
+.order-card-bubble .ocb-status-pill {
+    background: #fff3e0; color: #e65100;
+    font-size: 10px; font-weight: 700; border-radius: 999px; padding: 2px 9px;
+}
+.order-card-bubble .ocb-divider { border: none; border-top: 1px solid #f0ebe3; margin: 7px 0; }
+.order-card-bubble .ocb-total-row {
+    display: flex; justify-content: space-between;
+    font-weight: 800; color: #f26522; font-size: 13.5px;
+    border-top: 1px solid #f0ebe3; padding-top: 8px; margin-top: 4px;
+}
+</style>
+
+        <div class="chat-layout">
+        <!-- Danh sách khách -->
+        <div class="conv-panel">
+            <div class="conv-panel-header">
+                <h2>Hội thoại</h2>
+            </div>
+            <div class="conv-search">
+                <input type="text" id="searchInput" placeholder="🔍  Tìm khách hàng..." oninput="filterConv(this.value)">
+            </div>
+            <div class="conv-list" id="convList">
+                <div class="conv-empty">Đang tải...</div>
+            </div>
+        </div>
+
+        <!-- Cửa sổ chat -->
+        <div class="chat-window" id="chatWindow">
+            <div class="chat-window-empty" id="emptyState">
+                <i class="bi bi-chat-square-dots"></i>
+                <p>Chọn một hội thoại để bắt đầu</p>
+            </div>
+
+            <!-- Header chat (ẩn khi chưa chọn) -->
+            <div class="chat-header" id="chatHeader" style="display:none;">
+                <div class="conv-avatar" id="chatAvatar" style="width:38px;height:38px;font-size:13px;"></div>
+                <div>
+                    <div class="name" id="chatName"></div>
+                    <div class="email-small" id="chatEmail"></div>
+                </div>
+                <div class="online-indicator" id="onlineInd" style="margin-left:auto;">
+                    <span class="dot-gray" id="onlineDot"></span>
+                    <span id="onlineText">Offline</span>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div class="messages" id="msgArea" style="display:none;"></div>
+
+            <!-- Input -->
+            <div class="chat-input-bar" id="inputBar" style="display:none;">
+                <textarea id="adminInput" rows="1" placeholder="Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)"
+                    onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+                <button class="send-btn" onclick="sendMsg()" title="Gửi">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+        </div>
+
+    </div><!-- /chat-layout -->
+    </div><!-- /page-content -->
+</div><!-- /main-wrap -->
+
+<!-- ══════════  MODAL XỬ LÝ KHIẾU NẠI  ══════════ -->
+<div class="kn-modal-overlay" id="knModalOverlay" onclick="knCloseOutside(event)">
+    <div class="kn-modal-box">
+        <div class="kn-modal-header">
+            <h3>🔧 Xử lý khiếu nại <span id="knModalMa" style="color:#f26522;"></span></h3>
+            <button class="kn-modal-close" onclick="knCloseModal()">×</button>
+        </div>
+
+        <div class="kn-info-grid">
+            <div class="kn-info-item">
+                <label>Mã đơn hàng</label>
+                <span id="knModalDon" style="color:#f26522;"></span>
+            </div>
+            <div class="kn-info-item">
+                <label>Khách hàng</label>
+                <span id="knModalTen"></span>
+            </div>
+            <div class="kn-info-item">
+                <label>Loại vấn đề</label>
+                <span id="knModalLoai"></span>
+            </div>
+            <div class="kn-info-item">
+                <label>Trạng thái</label>
+                <span id="knModalTT"></span>
+            </div>
+        </div>
+
+        <span class="kn-section-label">Chọn phương thức xử lý <span style="color:#e53e3e;">*</span></span>
+        <div class="kn-pt-grid">
+            <label class="kn-pt-card" onclick="knSelectPT(this)">
+                <input type="radio" name="knPhuongThuc" value="Hoàn tiền cho khách">
+                <div class="kn-pt-card-text">
+                    <strong>💰 Hoàn tiền</strong>
+                    <span>Hoàn lại tiền cho khách</span>
+                </div>
+            </label>
+            <label class="kn-pt-card" onclick="knSelectPT(this)">
+                <input type="radio" name="knPhuongThuc" value="Giao lại đơn hàng">
+                <div class="kn-pt-card-text">
+                    <strong>🚴 Giao lại đơn</strong>
+                    <span>Gửi lại món / đơn hàng mới</span>
+                </div>
+            </label>
+            <label class="kn-pt-card" onclick="knSelectPT(this)">
+                <input type="radio" name="knPhuongThuc" value="Tặng voucher bù đắp">
+                <div class="kn-pt-card-text">
+                    <strong>🎁 Tặng voucher</strong>
+                    <span>Mã giảm giá cho lần sau</span>
+                </div>
+            </label>
+            <label class="kn-pt-card" onclick="knSelectPT(this)">
+                <input type="radio" name="knPhuongThuc" value="Xin lỗi và ghi nhận">
+                <div class="kn-pt-card-text">
+                    <strong>🙏 Ghi nhận & xin lỗi</strong>
+                    <span>Phản hồi chính thức tới khách</span>
+                </div>
+            </label>
+            <label class="kn-pt-card" onclick="knSelectPT(this)">
+                <input type="radio" name="knPhuongThuc" value="Điều tra nội bộ">
+                <div class="kn-pt-card-text">
+                    <strong>🔍 Điều tra nội bộ</strong>
+                    <span>Kiểm tra với bộ phận liên quan</span>
+                </div>
+            </label>
+            <label class="kn-pt-card" onclick="knSelectPT(this)">
+                <input type="radio" name="knPhuongThuc" value="Phương thức khác">
+                <div class="kn-pt-card-text">
+                    <strong>📋 Khác</strong>
+                    <span>Ghi rõ trong ghi chú bên dưới</span>
+                </div>
+            </label>
+        </div>
+
+        <span class="kn-section-label">Ghi chú xử lý (tùy chọn)</span>
+        <textarea class="kn-ghichu" id="knGhiChu"
+            placeholder="Ví dụ: Đã liên hệ bếp xác nhận, hoàn tiền trong 24h..."></textarea>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="kn-btn-cancel" onclick="knCloseModal()">Hủy</button>
+            <button class="kn-btn-submit" id="knSubmitBtn" onclick="knSubmit()">
+                ✅ Đã giải quyết
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+var WS_URL  = 'ws://' + location.host + '/ws/chat';
+var API     = '/chat';
+var ws      = null;
+var activeEmail = null;
+var allConvs    = [];
+var avatarColors = ['#f26522','#3b82f6','#10b981','#8b5cf6','#ec4899','#f59e0b','#06b6d4'];
+// Map lưu thông tin khiếu nại theo email (chỉ trong tab hiện tại)
+var pendingKhieuNai = (function() {
+    try { return JSON.parse(sessionStorage.getItem('pendingKhieuNai') || '{}'); } catch(e) { return {}; }
+})();
+function savePendingKN() {
+    try { sessionStorage.setItem('pendingKhieuNai', JSON.stringify(pendingKhieuNai)); } catch(e) {}
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────────
+function connectWS() {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = function() { console.log('[Chat] WS connected'); };
+    ws.onmessage = function(e) { handleIncoming(JSON.parse(e.data)); };
+    ws.onclose = function() { setTimeout(connectWS, 3000); };
+    ws.onerror = function(err) { console.error('[Chat] WS error', err); };
+}
+
+function handleIncoming(msg) {
+    console.log('[WS IN]', JSON.stringify(msg), 'activeEmail=', activeEmail);
+    if (msg.type === 'CUSTOMER') {
+        // Tin mới từ khách
+        refreshConvList();
+        if (msg.from === activeEmail) {
+            if (!_isLoadingHistory) appendMsg(msg.from, msg.text, msg.time, false, msg.loai || 'TEXT', true);
+            markRead(activeEmail);
+
+            // ── Tự động reply khi khách gửi ORDER_CARD ──
+            if ((msg.loai || 'TEXT') === 'ORDER_CARD') {
+                try {
+                    var order = (typeof msg.text === 'object') ? msg.text : JSON.parse(msg.text);
+                    var autoText = getAutoReply(order.trangThai);
+                    if (autoText) {
+                        setTimeout(function() {
+                            sendAutoReply(msg.from, autoText);
+                        }, 800);
+                    }
+                } catch(e) {}
+            }
+
+        } else {
+            bumpUnread(msg.from);
+        }
+    } else if (msg.type === 'ADMIN_ECHO') {
+        // Echo lại tin admin vừa gửi
+        if (msg.from === activeEmail && !_isLoadingHistory) {
+            appendMsg('ADMIN', msg.text, msg.time, true, 'TEXT', true);
+        }
+        // Cập nhật preview sidebar
+        setTimeout(refreshConvList, 300);
+    }
+}
+
+// ── Câu tự động theo trạng thái đơn hàng ─────────────────────────────
+function getAutoReply(trangThai) {
+    var replies = {
+        0: '⏳ Đơn hàng của bạn đang chờ xác nhận, Savora sẽ xử lý ngay trong giây lát! Bạn có thắc mắc gì không ạ?',
+        1: '✅ Đơn hàng của bạn đã được xác nhận rồi nhé! Chúng tôi đang chuẩn bị ngay cho bạn 🍽️',
+        2: '🍳 Bếp đang chuẩn bị món cho bạn, vui lòng chờ thêm một chút nhé! Savora sẽ giao sớm thôi ạ 😊',
+        3: '🚴 Đơn hàng đang trên đường giao đến bạn rồi! Bạn vui lòng để ý điện thoại để nhận hàng nhé ạ.',
+        4: '✔️ Đơn hàng đã hoàn thành! Cảm ơn bạn đã tin tưởng Savora 💛 Nếu bạn hài lòng, hãy để lại đánh giá giúp chúng tôi nhé!',
+        5: '❌ Đơn hàng của bạn đã bị hủy. Savora rất tiếc về sự bất tiện này. Bạn cần hỗ trợ thêm hoặc muốn đặt lại thì nhắn cho chúng tôi nhé!'
+    };
+    return replies[trangThai] !== undefined ? replies[trangThai] : null;
+}
+
+// ── Gửi tin tự động từ admin đến khách ───────────────────────────────
+function sendAutoReply(toEmail, text) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    var payload = JSON.stringify({ type: 'ADMIN', from: toEmail, text: text });
+    ws.send(payload);
+    // ADMIN_ECHO từ WS sẽ tự hiển thị, không appendMsg thủ công ở đây để tránh lặp
+}
+
+// ── Conversation list ─────────────────────────────────────────────────
+function refreshConvList() {
+    fetch(API + '?action=khachList')
+        .then(r => r.json())
+        .then(data => {
+            allConvs = data;
+            renderConvList(data);
+            updateSidebarBadge(data);
+        })
+        .catch(() => {});
+}
+function formatPreview(text) {
+    if (!text) return '';
+    // Nếu là JSON của MON_TUVAN → hiện "🍜 Tên món"
+    if (text.trim().startsWith('{')) {
+        try {
+            var obj = JSON.parse(text);
+            if (obj.tenMon) return esc('🍜 Tư vấn: ' + obj.tenMon);
+            if (obj.donHangId) return esc('📦 Đơn #SV-' + obj.donHangId);
+        } catch(e) {}
+    }
+    return esc(text);
+}
+function renderConvList(data) {
+    var list = document.getElementById('convList');
+    if (!data.length) {
+        list.innerHTML = '<div class="conv-empty">Chưa có tin nhắn nào</div>';
+        return;
+    }
+    list.innerHTML = data.map(function(d, i) {
+        var initials = getInitials(d.emailKhach);
+        var color    = avatarColors[i % avatarColors.length];
+        var hasUnread = d.soChuaDoc > 0;
+        var active   = d.emailKhach === activeEmail ? 'active' : '';
+        return '<div class="conv-item ' + active + (hasUnread ? ' has-unread' : '') + '" '
+            + 'onclick="openConv(\'' + esc(d.emailKhach) + '\',' + i + ')" '
+            + 'data-email="' + esc(d.emailKhach) + '">'
+            + '<div class="conv-avatar" style="background:' + color + ';">' + initials + '</div>'
+            + '<div class="conv-info">'
+            + '<div class="conv-name">' + esc(d.hoTen || d.emailKhach) + '</div>'
+            + '<div class="conv-preview">' + formatPreview(d.noiDungCuoi || '') + '</div>'
+            + '</div>'
+            + '<div class="conv-meta">'
+            + '<div class="conv-time">' + (d.thoiGianCuoi || '') + '</div>'
+            + (hasUnread ? '<div class="unread-pill">' + d.soChuaDoc + '</div>' : '')
+            + '</div>'
+            + '</div>';
+    }).join('');
+}
+
+function updateSidebarBadge(data) {
+    var total = data.reduce(function(s, d) { return s + d.soChuaDoc; }, 0);
+    var badge = document.getElementById('sidebarBadge');
+    if (total > 0) { badge.textContent = total; badge.classList.remove('hidden'); }
+    else           { badge.classList.add('hidden'); }
+}
+
+function filterConv(q) {
+    var filtered = allConvs.filter(function(d) {
+        return d.emailKhach.toLowerCase().includes(q.toLowerCase());
+    });
+    renderConvList(filtered);
+}
+
+// ── Mở hội thoại ─────────────────────────────────────────────────────
+function openConv(email, idx) {
+    var color    = avatarColors[idx % avatarColors.length];
+    var initials = getInitials(email);
+
+    document.getElementById('emptyState').style.display  = 'none';
+    document.getElementById('chatHeader').style.display  = 'flex';
+    document.getElementById('msgArea').style.display     = 'flex';
+    document.getElementById('inputBar').style.display    = 'flex';
+
+    var av = document.getElementById('chatAvatar');
+    av.textContent = initials;
+    av.style.background = color;
+
+    var conv = allConvs.find(function(c) { return c.emailKhach === email; });
+    document.getElementById('chatName').textContent  = (conv && conv.hoTen) ? conv.hoTen : email.split('@')[0];
+    document.getElementById('chatEmail').textContent = email;
+
+    // Chỉ load lại history khi chuyển sang conversation khác
+    if (activeEmail !== email) {
+        activeEmail = email;
+        loadHistory(email);
+    } else {
+        var area = document.getElementById('msgArea');
+        if (area) setTimeout(function(){ area.scrollTop = area.scrollHeight; }, 50);
+    }
+    activeEmail = email;
+    markRead(email);
+
+    // Đánh dấu active
+    document.querySelectorAll('.conv-item').forEach(function(el) {
+        el.classList.remove('active');
+    });
+    var el = document.querySelector('.conv-item[data-email="' + email + '"]');
+    if (el) { el.classList.add('active'); el.classList.remove('has-unread'); var pill = el.querySelector('.unread-pill'); if (pill) pill.remove(); }
+}
+
+// ── Lịch sử chat ─────────────────────────────────────────────────────
+var _isLoadingHistory = false;
+function loadHistory(email) {
+    var area = document.getElementById('msgArea');
+    _isLoadingHistory = true;
+    area.innerHTML = '<div style="text-align:center;padding:20px;color:#9ca3af;font-size:13px;">Đang tải...</div>';
+    fetch(API + '?action=history&email=' + encodeURIComponent(email))
+        .then(function(r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(function(list) {
+            area.innerHTML = '';
+
+            // Lấy tất cả card khiếu nại của email này, sắp xếp theo knAfterIndex
+            var knCards = Object.keys(pendingKhieuNai)
+                .filter(function(k) { return k.indexOf(email + '_') === 0; })
+                .map(function(k) { return pendingKhieuNai[k]; })
+                .sort(function(a, b) { return a.knAfterIndex - b.knAfterIndex; });
+
+            // Helper tạo card element
+            function buildKnElements(kn) {
+                var divider = document.createElement('div');
+                divider.style.cssText = 'text-align:center;font-size:11.5px;color:#9ca3af;margin:8px 0;display:flex;align-items:center;gap:8px;';
+                divider.innerHTML = '<hr style="flex:1;border:none;border-top:1px dashed #e0e0e0;"> Khiếu nại mới <hr style="flex:1;border:none;border-top:1px dashed #e0e0e0;">';
+                var tempRow = document.createElement('div');
+                tempRow.className = 'msg-row from-customer';
+                tempRow.setAttribute('data-kn-id', kn.knId);
+                var now = new Date();
+                var timeStr = kn.knTime || (now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0'));
+                var loaiBadgeColor = {
+                    'Thiếu món':'background:#fff7ed;color:#c2410c;','Sai món':'background:#fef9c3;color:#a16207;',
+                    'Món bị nguội':'background:#f0f9ff;color:#0369a1;','Đóng gói kém':'background:#f5f3ff;color:#6d28d9;',
+                    'Giao hàng quá lâu':'background:#fdf4ff;color:#9333ea;','Khác':'background:#f1f5f9;color:#475569;'
+                };
+                var lbs = loaiBadgeColor[kn.knLoai] || 'background:#f1f5f9;color:#475569;';
+                var ttIcon = {'Chưa xử lý':'⏳','Đang xử lý':'⚙️','Đã giải quyết':'✅','Đã đóng':'🔒'};
+                var ttLabel = (ttIcon[kn.knTT]||'📋') + ' ' + (kn.knTT||'Chưa xử lý');
+                var resolveBtn = (kn.knTT !== 'Đã giải quyết' && kn.knTT !== 'Đã đóng' && kn.knTT !== 'Từ chối xử lý')
+    ? '<button class="ccb-resolve-btn" onclick="knOpenModal(\'' + escHtml(String(kn.knId)) + '\',\'' + escHtml(kn.knMa||'') + '\',\'' + escHtml(kn.knDon||'') + '\',\'' + escHtml(kn.knTen||'') + '\',\'' + escHtml(kn.knLoai||'') + '\',\'' + escHtml(kn.knTT||'') + '\',this)">🔧 Xử lý khiếu nại</button>'
+    : kn.knTT === 'Từ chối xử lý'
+    ? '<div style="text-align:center;font-size:12px;color:#dc2626;font-weight:700;margin-top:8px;">🚫 Đã từ chối xử lý</div>'
+    : '<div style="text-align:center;font-size:12px;color:#15803d;font-weight:700;margin-top:8px;">✅ Đã giải quyết</div>';
+                var cardHtml = '<div class="complaint-card-bubble">'
+                    + '<div class="ccb-header"><span class="ccb-id">📣 ' + escHtml(kn.knMa||('KN-'+kn.knId)) + '</span>'
+                    + '<span class="ccb-status">' + escHtml(ttLabel) + '</span></div>'
+                    + '<hr class="ccb-divider">'
+                    + '<div class="ccb-row"><span class="ccb-label">Đơn hàng</span><span class="ccb-val" style="color:#f26522;">' + escHtml(kn.knDon||'—') + '</span></div>'
+                    + '<div class="ccb-row"><span class="ccb-label">Khách hàng</span><span class="ccb-val">' + escHtml(kn.knTen||'—') + '</span></div>'
+                    + '<div class="ccb-row"><span class="ccb-label">Loại vấn đề</span>'
+                    + '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;' + lbs + '">' + escHtml(kn.knLoai||'Khác') + '</span></div>'
+                    + resolveBtn + '</div>';
+                tempRow.innerHTML = '<div style="display:flex;flex-direction:column;align-items:flex-start;">'
+                    + cardHtml + '<div class="msg-meta" style="text-align:left;">' + timeStr + '</div></div>';
+                return [divider, tempRow];
+            }
+
+            if (!list.length && !knCards.length) {
+                area.innerHTML = '<div style="text-align:center;padding:32px;color:#9ca3af;font-size:13px;">Chưa có tin nhắn</div>';
+            } else {
+                // Duyệt tin nhắn, chèn từng card đúng vị trí knAfterIndex
+                var cardIdx = 0;
+                list.forEach(function(m, idx) {
+                    // Chèn tất cả card có knAfterIndex <= idx hiện tại
+                    while (cardIdx < knCards.length && knCards[cardIdx].knAfterIndex <= idx) {
+                        var els = buildKnElements(knCards[cardIdx]);
+                        area.appendChild(els[0]); area.appendChild(els[1]);
+                        cardIdx++;
+                    }
+                    var isAdmin = m.nguoiGui === 'ADMIN';
+                    appendMsg(m.nguoiGui, m.noiDung, m.thoiGian, isAdmin, m.loai || 'TEXT', false);
+                });
+                // Append các card còn lại (knAfterIndex >= list.length)
+                while (cardIdx < knCards.length) {
+                    var els = buildKnElements(knCards[cardIdx]);
+                    area.appendChild(els[0]); area.appendChild(els[1]);
+                    cardIdx++;
+                }
+            }
+            _isLoadingHistory = false;
+            setTimeout(function() { area.scrollTop = area.scrollHeight; }, 80);
+        })
+        .catch(function(err) {
+            console.error('[loadHistory] lỗi:', err);
+            area.innerHTML = '<div style="text-align:center;padding:32px;color:#ef4444;font-size:13px;">Không thể tải tin nhắn — F12 để xem lỗi</div>';
+        });
+}
+
+function appendMsg(from, text, time, isAdmin, loai, isRealtime) {
+    var area = document.getElementById('msgArea');
+    var row  = document.createElement('div');
+    row.className = 'msg-row ' + (isAdmin ? 'from-admin' : 'from-customer');
+
+    var contentHtml;
+
+    if (loai === 'ORDER_CARD') {
+        try {
+            var order = (typeof text === 'object') ? text : JSON.parse(text);
+			var statusMap = {
+			    0: '⏳ Chờ xác nhận',
+			    1: '🍳 Đang chế biến',
+			    2: '🚴 Đang giao',
+			    3: '✔️ Hoàn thành',
+			    4: '❌ Đã hủy'
+			};
+            var statusLabel = order.trangThaiLabel || statusMap[order.trangThai] || ('Trạng thái ' + order.trangThai);
+            var itemsHtml = (order.chiTietDonHang || []).map(function(ct) {
+                var gia = Number(ct.donGia * ct.soLuong).toLocaleString('vi-VN') + '₫';
+                return '<div class="ocb-item">'
+                     + '<span>🍽 ' + escHtml(ct.tenMon) + ' <strong style="color:#f26522">x' + ct.soLuong + '</strong></span>'
+                     + '<span>' + gia + '</span>'
+                     + '</div>';
+            }).join('');
+            var total = Number(order.tongTien).toLocaleString('vi-VN') + '₫';
+            contentHtml = '<div class="order-card-bubble">'
+                + '<div class="ocb-header">'
+                + '<span class="ocb-id">📦 Đơn #SV-' + order.donHangId + '</span>'
+                + '<span class="ocb-status-pill">' + escHtml(statusLabel) + '</span>'
+                + '</div>'
+                + '<hr class="ocb-divider">'
+                + itemsHtml
+                + '<div class="ocb-total-row"><span>Tổng cộng</span><span>' + total + '</span></div>'
+                + '</div>';
+        } catch(e) {
+            var fallbackText = (typeof text === 'object') ? JSON.stringify(text) : text;
+            contentHtml = '<div class="bubble bubble-customer">📦 ' + escHtml(fallbackText) + '</div>';
+        }
+
+    } else if (loai === 'MON_TUVAN') {
+        // ── Card tư vấn món — có ảnh — hiển thị phía admin ──
+        try {
+            var mon = (typeof text === 'object') ? text : JSON.parse(text);
+            var imgPart = mon.hinhAnh
+                ? '<img class="mtc-img" src="' + escHtml(mon.hinhAnh) + '" alt="' + escHtml(mon.tenMon) + '">'
+                : '<div class="mtc-img-placeholder">🍽</div>';
+            contentHtml = '<div class="mon-tuvan-card">'
+                + imgPart
+                + '<div class="mtc-body">'
+                + '<div class="mtc-label">🍜 Yêu cầu tư vấn</div>'
+                + '<div class="mtc-name">' + escHtml(mon.tenMon) + '</div>'
+                + '<div class="mtc-row">'
+                + '<span class="mtc-stars">★ ' + escHtml(mon.avg) + '</span>'
+                + (mon.gia ? '<span class="mtc-price">' + escHtml(mon.gia) + '</span>' : '')
+                + '</div>'
+                + '<div class="mtc-cnt">👥 ' + escHtml(String(mon.count)) + ' đánh giá</div>'
+                + '<button class="mtc-cta" onclick="document.getElementById(\'adminInput\').value=\'Món ' + escHtml(mon.tenMon) + ' là...\';document.getElementById(\'adminInput\').focus()">Phản hồi ngay →</button>'
+                + '</div></div>';
+        } catch(e) {
+            contentHtml = '<div class="bubble bubble-customer">🍜 ' + escHtml(String(text)) + '</div>';
+        }
+
+    } else if (loai === 'COMPLAINT_CARD') {
+        try {
+            var kn = (typeof text === 'object') ? text : JSON.parse(text);
+            var loaiBadgeColor = {
+                'Thiếu món':'background:#fff7ed;color:#c2410c;',
+                'Sai món':'background:#fef9c3;color:#a16207;',
+                'Món bị nguội':'background:#f0f9ff;color:#0369a1;',
+                'Đóng gói kém':'background:#f5f3ff;color:#6d28d9;',
+                'Giao hàng quá lâu':'background:#fdf4ff;color:#9333ea;',
+                'Khác':'background:#f1f5f9;color:#475569;'
+            };
+            var lbs = loaiBadgeColor[kn.loaiVanDe] || 'background:#f1f5f9;color:#475569;';
+            contentHtml = '<div class="complaint-card-bubble">'
+                + '<div class="ccb-header">'
+                + '<span class="ccb-id">📣 Khiếu nại</span>'
+                + '<span class="ccb-status">⚙️ Đang xử lý</span>'
+                + '</div>'
+                + '<hr class="ccb-divider">'
+                + '<div class="ccb-row"><span class="ccb-label">Đơn hàng</span>'
+                + '<span class="ccb-val" style="color:#f26522;">' + escHtml(kn.maDonHang || '—') + '</span></div>'
+                + '<div class="ccb-row"><span class="ccb-label">Loại vấn đề</span>'
+                + '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;' + lbs + '">'
+                + escHtml(kn.loaiVanDe || 'Khác') + '</span></div>'
+                + '</div>';
+        } catch(e) {
+            contentHtml = '<div class="bubble bubble-customer">📣 Khiếu nại</div>';
+        }
+    } else {
+        contentHtml = '<div class="bubble ' + (isAdmin ? 'bubble-admin' : 'bubble-customer') + '">'
+            + escHtml(typeof text === 'object' ? JSON.stringify(text) : String(text)) + '</div>';
+    }
+
+    var wrapStyle = isAdmin
+        ? 'style="display:flex;flex-direction:column;align-items:flex-end;"'
+        : 'style="display:flex;flex-direction:column;align-items:flex-start;"';
+    row.innerHTML = '<div ' + wrapStyle + '>' + contentHtml
+        + '<div class="msg-meta" style="' + (isAdmin ? 'text-align:right' : 'text-align:left') + '">' + (time || '') + (isAdmin ? ' · Bạn' : '') + '</div>'
+        + '</div>';
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+}
+
+// ── Gửi tin (admin → khách) ───────────────────────────────────────────
+function sendMsg() {
+    if (!activeEmail) return;
+    var input = document.getElementById('adminInput');
+    var text  = input.value.trim();
+    if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    var payload = JSON.stringify({ type: 'ADMIN', from: activeEmail, text: text });
+    ws.send(payload);
+    input.value = '';
+    input.style.height = '';
+    // Cập nhật preview sidebar sau khi admin gửi tin
+    setTimeout(refreshConvList, 500);
+}
+
+function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+}
+
+function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ── Đánh dấu đọc ─────────────────────────────────────────────────────
+function markRead(email) {
+    var fd = new FormData();
+    fd.append('action', 'daDoc'); fd.append('email', email);
+    fetch(API, { method: 'POST', body: fd })
+        .then(function() { refreshSidebarBadge(); refreshConvList(); })
+        .catch(() => {});
+}
+
+function bumpUnread(email) {
+    var el = document.querySelector('.conv-item[data-email="' + email + '"]');
+    if (!el) { refreshConvList(); return; }
+    el.classList.add('has-unread');
+    var pill = el.querySelector('.unread-pill');
+    if (pill) { pill.textContent = parseInt(pill.textContent || '0') + 1; }
+    else {
+        var meta = el.querySelector('.conv-meta');
+        var p = document.createElement('div');
+        p.className = 'unread-pill'; p.textContent = '1'; meta.appendChild(p);
+    }
+    refreshSidebarBadge();
+}
+
+function refreshSidebarBadge() {
+    fetch(API + '?action=adminUnread').then(r => r.json()).then(function(d) {
+        var badge = document.getElementById('sidebarBadge');
+        if (d.count > 0) { badge.textContent = d.count; badge.classList.remove('hidden'); }
+        else             { badge.classList.add('hidden'); }
+    }).catch(() => {});
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────
+function getInitials(email) {
+    var name = email.split('@')[0];
+    var parts = name.split(/[.\-_]/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+}
+
+function esc(s) {
+    return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escHtml(s) {
+    return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+function fmtTime(raw) {
+    if (!raw) return '';
+    var d = new Date(raw);
+    if (isNaN(d.getTime())) return raw;
+    var h = d.getHours(), m = d.getMinutes();
+    var hh = (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+    return hh + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+connectWS();
+refreshConvList();
+setInterval(refreshConvList, 30000); // refresh nhẹ mỗi 30s phòng miss
+
+// ── Scroll xuống cuối khi tab được focus lại ──────────────────────────
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden && activeEmail) {
+        setTimeout(function() {
+            var area = document.getElementById('msgArea');
+            if (area) area.scrollTop = area.scrollHeight;
+        }, 100);
+    }
+});
+
+// ── Tự động mở conversation từ trang Khiếu nại ───────────────────────
+(function autoOpenFromKhieuNai() {
+    var params = new URLSearchParams(location.search);
+    var knDon  = params.get('kn_don');   // mã đơn hàng — dùng để tìm khách
+    var knId   = params.get('kn_id');
+    var knMa   = params.get('kn_ma');
+    var knTen  = params.get('kn_ten');
+    var knLoai = params.get('kn_loai');
+    var knTT   = params.get('kn_tt');
+    var knTime = params.get('kn_time'); // thời gian khiếu nại (dạng "HH:mm dd/MM/yyyy")
+
+    if (!knId) return; // không phải redirect từ khiếu nại
+
+    // Xóa params khỏi URL ngay
+    history.replaceState({}, '', location.pathname + '?action=tinnhan');
+
+    // Hàm mở conversation sau khi đã có email
+    function doOpen(email, convIdx) {
+        activeEmail = email;
+        var color    = avatarColors[convIdx % avatarColors.length];
+        var initials = getInitials(email);
+
+        // Nếu card khiếu nại này đã tồn tại (cùng knId) → không ghi đè, giữ nguyên
+        var existing = pendingKhieuNai[email + '_' + knId];
+        if (!existing) {
+            // Lấy số tin nhắn hiện có để biết card nằm ở vị trí nào
+            fetch(API + '?action=history&email=' + encodeURIComponent(email))
+                .then(function(r) { return r.json(); })
+                .then(function(histList) {
+                    pendingKhieuNai[email + '_' + knId] = { knId: knId, knMa: knMa, knDon: knDon, knTen: knTen, knLoai: knLoai, knTT: knTT, knTime: knTime, knTimestamp: Date.now(), knAfterIndex: histList.length };
+                    savePendingKN();
+
+                    // Tin nhắn COMPLAINT_CARD đã được lưu từ phía khách (home.jsp) — không cần lưu lại
+                })
+                .catch(function() {
+                    pendingKhieuNai[email + '_' + knId] = { knId: knId, knMa: knMa, knDon: knDon, knTen: knTen, knLoai: knLoai, knTT: knTT, knTime: knTime, knTimestamp: Date.now(), knAfterIndex: 9999 };
+                    savePendingKN();
+                });
+        }
+
+        document.getElementById('emptyState').style.display  = 'none';
+        document.getElementById('chatHeader').style.display  = 'flex';
+        document.getElementById('msgArea').style.display     = 'flex';
+        document.getElementById('inputBar').style.display    = 'flex';
+
+        var av = document.getElementById('chatAvatar');
+        av.textContent = initials;
+        av.style.background = color;
+        document.getElementById('chatName').textContent  = knTen || email.split('@')[0];
+        document.getElementById('chatEmail').textContent = email;
+
+        // Auto cập nhật trạng thái "Đang xử lý" khi admin mở chat từ khiếu nại
+        if (knId && knTT === 'Chưa xử lý') {
+            var fd2 = new FormData();
+            fd2.append('action', 'khieunai-xuly-ajax');
+            fd2.append('khieuNaiId', knId);
+            fd2.append('trangThai', 'Đang xử lý');
+            fetch('/admin', { method: 'POST', body: fd2 })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (d.success) {
+                        knTT = 'Đang xử lý';
+                        // Cập nhật lại trong map
+                        if (pendingKhieuNai[email + '_' + knId]) { pendingKhieuNai[email + '_' + knId].knTT = 'Đang xử lý'; savePendingKN(); }
+                    }
+                })
+                .catch(function() {});
+        }
+
+        // Dùng loadHistory chung — sẽ tự append card nhờ pendingKhieuNai
+        loadHistory(email);
+        markRead(email);
+
+        // Đánh dấu active trong sidebar
+        document.querySelectorAll('.conv-item').forEach(function(el) { el.classList.remove('active'); });
+        var sideEl = document.querySelector('.conv-item[data-email="' + email + '"]');
+        if (sideEl) { sideEl.classList.add('active'); sideEl.classList.remove('has-unread'); }
+    }
+
+    // Bước 1: Gọi API để lấy email khách từ mã đơn hàng
+    console.log('[KhieuNai] knDon=', knDon, 'API=', API);
+    fetch(API + '?action=emailByDon&maDonHang=' + encodeURIComponent(knDon))
+        .then(function(r) {
+            console.log('[KhieuNai] HTTP status:', r.status);
+            return r.json();
+        })
+        .then(function(d) {
+            console.log('[KhieuNai] response:', JSON.stringify(d));
+            if (d && d.email) {
+                // Đợi allConvs load xong
+                var maxTry = 20, tried = 0;
+                var t = setInterval(function() {
+                    tried++;
+                    var idx = allConvs.findIndex(function(c) { return c.emailKhach === d.email; });
+                    console.log('[KhieuNai] allConvs check tried='+tried+' idx='+idx+' total='+allConvs.length);
+                    if (idx >= 0 || tried >= maxTry) {
+                        clearInterval(t);
+                        doOpen(d.email, idx >= 0 ? idx : 0);
+                    }
+                }, 300);
+            } else {
+                console.error('[KhieuNai] email=null. ChatServlet chua deploy emailByDon?');
+            }
+        })
+        .catch(function(err) {
+            console.error('[KhieuNai] fetch loi:', err);
+        });
+})();
+
+// ── Render card khiếu nại trong chat ─────────────────────────────────
+// ── Cập nhật trạng thái khiếu nại qua AJAX ──────────────────────────
+function updateKhieuNaiTrangThai(knId, trangThai, btn) {
+    if (!knId) return;
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Đang cập nhật...';
+    var fd = new FormData();
+    fd.append('action', 'khieunai-xuly-ajax');
+    fd.append('khieuNaiId', knId);
+    fd.append('trangThai', trangThai);
+    fetch('/admin', { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.success) {
+                btn.innerHTML = '✅ Đã giải quyết';
+                btn.style.background = '#9ca3af';
+                // Cập nhật label trạng thái trên card
+                var card = btn.closest('.complaint-card-bubble');
+                if (card) {
+                    var statusEl = card.querySelector('.ccb-status');
+                    if (statusEl) statusEl.textContent = '✅ Đã giải quyết';
+                }
+                // Cập nhật trạng thái trong pendingKhieuNai thay vì xóa → giữ card khi thoát vào lại
+                if (activeEmail && pendingKhieuNai[activeEmail + '_' + knId]) {
+                    pendingKhieuNai[activeEmail + '_' + knId].knTT = 'Đã giải quyết';
+                    savePendingKN();
+                }
+                // Xóa nút resolve khỏi card trong DOM, thay bằng text
+                var card2 = btn.closest('.complaint-card-bubble');
+                if (card2) {
+                    btn.outerHTML = '<div style="text-align:center;font-size:12px;color:#15803d;font-weight:700;margin-top:8px;">✅ Đã giải quyết</div>';
+                }
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = '✅ Đánh dấu đã giải quyết';
+                alert('Cập nhật thất bại!');
+            }
+        })
+        .catch(function() {
+            btn.disabled = false;
+            btn.innerHTML = '✅ Đánh dấu đã giải quyết';
+        });
+}
+
+function appendComplaintCard(knId, knMa, knDon, knTen, knLoai, knTT) {
+    var area = document.getElementById('msgArea');
+    var now  = new Date();
+    var timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+
+    var loaiBadgeColor = {
+        'Thiếu món'         : 'background:#fff7ed;color:#c2410c;',
+        'Sai món'           : 'background:#fef9c3;color:#a16207;',
+        'Món bị nguội'      : 'background:#f0f9ff;color:#0369a1;',
+        'Đóng gói kém'      : 'background:#f5f3ff;color:#6d28d9;',
+        'Giao hàng quá lâu' : 'background:#fdf4ff;color:#9333ea;',
+        'Khác'              : 'background:#f1f5f9;color:#475569;'
+    };
+    var loaiBadgeStyle = loaiBadgeColor[knLoai] || 'background:#f1f5f9;color:#475569;';
+
+    var ttIcon = {
+        'Chưa xử lý' : '⏳', 'Đang xử lý' : '⚙️', 'Đã giải quyết' : '✅', 'Đã đóng' : '🔒'
+    };
+    var ttLabel = (ttIcon[knTT] || '📋') + ' ' + (knTT || 'Chưa xử lý');
+
+    var cardHtml = '<div class="complaint-card-bubble">'
+        + '<div class="ccb-header">'
+        + '<span class="ccb-id">📣 ' + escHtml(knMa || ('KN-' + knId)) + '</span>'
+        + '<span class="ccb-status">' + escHtml(ttLabel) + '</span>'
+        + '</div>'
+        + '<hr class="ccb-divider">'
+        + '<div class="ccb-row"><span class="ccb-label">Đơn hàng</span><span class="ccb-val" style="color:#f26522;">' + escHtml(knDon || '—') + '</span></div>'
+        + '<div class="ccb-row"><span class="ccb-label">Khách hàng</span><span class="ccb-val">' + escHtml(knTen || '—') + '</span></div>'
+        + '<div class="ccb-row"><span class="ccb-label">Loại vấn đề</span>'
+        + '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;' + loaiBadgeStyle + '">' + escHtml(knLoai || 'Khác') + '</span></div>'
+        + (knTT !== 'Đã giải quyết' && knTT !== 'Đã đóng' && knTT !== 'Từ chối xử lý'
+            ? '<button class="ccb-resolve-btn" onclick="knOpenModal(\'' + escHtml(String(knId)) + '\',\'' + escHtml(knMa||'') + '\',\'' + escHtml(knDon||'') + '\',\'' + escHtml(knTen||'') + '\',\'' + escHtml(knLoai||'') + '\',\'' + escHtml(knTT||'') + '\',this)">🔧 Xử lý khiếu nại</button>'
+            : knTT === 'Từ chối xử lý'
+            ? '<div style="text-align:center;font-size:12px;color:#dc2626;font-weight:700;margin-top:8px;">🚫 Đã từ chối xử lý</div>'
+            : '<div style="text-align:center;font-size:12px;color:#15803d;font-weight:700;margin-top:8px;">✅ Đã giải quyết</div>')
+        + '</div>';
+
+    var row = document.createElement('div');
+    row.className = 'msg-row from-customer';
+    row.setAttribute('data-kn-id', 'complaint-card'); // ← đánh dấu để appendMsg insertBefore đúng chỗ
+    row.innerHTML = '<div style="display:flex;flex-direction:column;align-items:flex-start;">'
+        + cardHtml
+        + '<div class="msg-meta" style="text-align:left;">' + timeStr + '</div>'
+        + '</div>';
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+}
+
+// ── Modal Xử lý khiếu nại ─────────────────────────────────────────────
+var _knId  = null;
+var _knBtn = null;
+
+function knOpenModal(knId, knMa, knDon, knTen, knLoai, knTT, triggerBtn) {
+    _knId  = knId;
+    _knBtn = triggerBtn || null;
+
+    document.getElementById('knModalMa').textContent   = knMa  || ('KN-' + knId);
+    document.getElementById('knModalDon').textContent  = knDon || '—';
+    document.getElementById('knModalTen').textContent  = knTen || '—';
+    document.getElementById('knModalLoai').textContent = knLoai || '—';
+    document.getElementById('knModalTT').textContent   = knTT  || '—';
+
+    // Reset lựa chọn
+    document.querySelectorAll('.kn-pt-card').forEach(function(c) { c.classList.remove('selected'); });
+    document.querySelectorAll('input[name="knPhuongThuc"]').forEach(function(r) { r.checked = false; });
+    document.getElementById('knGhiChu').value = '';
+    var btn = document.getElementById('knSubmitBtn');
+    btn.disabled = false;
+    btn.innerHTML = '✅ Đã giải quyết';
+
+    document.getElementById('knModalOverlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+function knCloseModal() {
+    document.getElementById('knModalOverlay').classList.remove('show');
+    document.body.style.overflow = '';
+    _knId = null; _knBtn = null;
+}
+
+function knCloseOutside(e) {
+    if (e.target === document.getElementById('knModalOverlay')) knCloseModal();
+}
+
+function knSelectPT(labelEl) {
+    document.querySelectorAll('.kn-pt-card').forEach(function(c) { c.classList.remove('selected'); });
+    labelEl.classList.add('selected');
+}
+
+function knSubmit() {
+    var phuongThuc = '';
+    document.querySelectorAll('input[name="knPhuongThuc"]').forEach(function(r) {
+        if (r.checked) phuongThuc = r.value;
+    });
+    if (!phuongThuc) { alert('Vui lòng chọn phương thức xử lý!'); return; }
+    if (!_knId) return;
+
+    var ghiChu = document.getElementById('knGhiChu').value.trim();
+    var btn = document.getElementById('knSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Đang cập nhật...';
+
+    var fd = new FormData();
+    fd.append('action',      'khieunai-xuly-ajax');
+    fd.append('khieuNaiId',  _knId);
+    fd.append('trangThai',   'Đã giải quyết');
+    fd.append('phuongThuc',  phuongThuc + (ghiChu ? ' — ' + ghiChu : ''));
+
+    fetch('/admin', { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.success) {
+                // Thay nút trên card bằng text đã giải quyết
+                if (_knBtn) {
+                    _knBtn.outerHTML = '<div style="text-align:center;font-size:12px;color:#15803d;font-weight:700;margin-top:8px;">✅ Đã giải quyết</div>';
+                }
+                // Cập nhật pendingKhieuNai
+                if (activeEmail && pendingKhieuNai[activeEmail + '_' + _knId]) {
+                    pendingKhieuNai[activeEmail + '_' + _knId].knTT = 'Đã giải quyết';
+                    savePendingKN();
+                }
+                knCloseModal();
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = '✅ Đã giải quyết';
+                alert('Cập nhật thất bại! Vui lòng thử lại.');
+            }
+        })
+        .catch(function() {
+            btn.disabled = false;
+            btn.innerHTML = '✅ Đã giải quyết';
+            alert('Lỗi kết nối, vui lòng thử lại.');
+        });
+}
+
+</script>
+</body>
+</html>
+    </th:block>
+</body>
+</html>

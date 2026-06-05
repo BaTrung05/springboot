@@ -1,0 +1,132 @@
+/* ================================================================
+   style.css — Savora · Global styles (user-facing pages)
+   ================================================================ */
+
+/* ── Reset ──────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    background: #fafaf8;
+    color: #1a1612;
+    overflow-x: hidden;
+}
+a { text-decoration: none; color: inherit; }
+img { max-width: 100%; height: auto; }
+
+/* ── CSS Variables ──────────────────────────────────────────────── */
+:root {
+    --orange:        #f26522;
+    --orange-deep:   #d4521a;
+    --orange-light:  #ff8c4b;
+    --orange-glow:   rgba(242,101,34,0.12);
+    --white:         #ffffff;
+    --snow:          #fafaf8;
+    --cream:         #f5f2ed;
+    --charcoal:      #1a1612;
+    --stone:         #3d3830;
+    --ash:           #7a7368;
+    --mist:          #b0a99e;
+    --line:          rgba(0,0,0,0.07);
+    --shadow-sm:     0 1px 4px rgba(0,0,0,0.06);
+    --shadow-md:     0 6px 24px rgba(0,0,0,0.09);
+    --shadow-lg:     0 16px 48px rgba(0,0,0,0.13);
+    --shadow-orange: 0 8px 28px rgba(242,101,34,0.28);
+    --header-h:      64px;
+}
+
+/* ── Auth pages (login / register / quenmatkhau) ──────────────── */
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--snow);
+    padding: 32px 16px;
+}
+.auth-container {
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 40px;
+    box-shadow: var(--shadow-md);
+}
+.auth-container h2 {
+    text-align: center;
+    color: var(--orange);
+    margin-bottom: 24px;
+    font-size: 22px;
+}
+.form-group { margin-bottom: 16px; }
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    color: #333;
+    font-size: 14px;
+}
+.form-group input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color .2s;
+    font-family: inherit;
+}
+.form-group input:focus { border-color: var(--orange); outline: none; }
+
+.btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: var(--orange);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background .2s;
+    font-family: inherit;
+}
+.btn-primary:hover { background: var(--orange-deep); }
+
+.auth-footer {
+    text-align: center;
+    margin-top: 16px;
+    color: #666;
+    font-size: 14px;
+}
+.auth-footer a { color: var(--orange); }
+.auth-footer a:hover { text-decoration: underline; }
+
+.alert-error {
+    background: #ffe0e0; color: #c0392b;
+    padding: 10px; border-radius: 8px;
+    margin-bottom: 16px; text-align: center; font-size: 14px;
+}
+.alert-success {
+    background: #e0f7e9; color: #1e8449;
+    padding: 10px; border-radius: 8px;
+    margin-bottom: 16px; text-align: center; font-size: 14px;
+}
+
+.divider { height: 1px; background: #f0e0d0; margin: 20px 0; }
+
+.hint-box {
+    background: #fff8f3;
+    border: 1px solid #fde0c5;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: #a0522d;
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+/* ── Utility ────────────────────────────────────────────────────── */
+.hidden { display: none !important; }
+.text-center { text-align: center; }
+.text-orange { color: var(--orange); }

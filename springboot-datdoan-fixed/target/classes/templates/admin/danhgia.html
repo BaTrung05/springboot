@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Đánh giá','danhgia',~{::content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --o50:  #fff7ed; --o100: #ffedd5; --o200: #fed7aa;
+    --o300: #fdba74; --o400: #fb923c; --o500: #f97316;
+    --o600: #ea6020; --o700: #c2410c;
+    --oglow: rgba(249,115,22,.16);
+    --tx-dark:  #1c1410; --tx-mid: #6b5e55; --tx-light: #a8998f;
+    --white: #fff;
+    --r-lg: 16px; --r-md: 12px; --r-sm: 8px;
+    --sh-sm: 0 1px 5px rgba(0,0,0,.06);
+    --sh-md: 0 4px 18px rgba(0,0,0,.10);
+    --sh-or: 0 4px 18px rgba(249,115,22,.26);
+    --tr: .18s cubic-bezier(.4,0,.2,1);
+    --fn-b: 'Nunito', sans-serif;
+    --fn-h: 'Plus Jakarta Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: var(--fn-b); }
+
+.stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 26px;
+}
+.stat-card {
+    background: var(--white); border-radius: var(--r-lg); padding: 20px 22px;
+    box-shadow: var(--sh-sm); display: flex; align-items: center; gap: 16px;
+    border: 1.5px solid var(--o100);
+    transition: transform var(--tr), box-shadow var(--tr);
+    position: relative; overflow: hidden;
+}
+.stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--o400), var(--o600));
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--sh-md); }
+.stat-icon {
+    width: 52px; height: 52px; border-radius: var(--r-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+    background: var(--o50); border: 1.5px solid var(--o100);
+}
+.stat-val {
+    font-family: var(--fn-h); font-size: 26px; font-weight: 800;
+    line-height: 1; color: var(--o600);
+}
+.stat-label { font-size: 12px; color: var(--tx-light); margin-top: 5px; font-weight: 600; letter-spacing: .3px; }
+
+.filter-bar {
+    background: var(--white); border-radius: var(--r-lg); padding: 16px 20px;
+    box-shadow: var(--sh-sm); margin-bottom: 22px;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    border: 1.5px solid var(--o100);
+}
+.filter-bar input, .filter-bar select {
+    padding: 9px 13px; border: 2px solid var(--o100); border-radius: var(--r-sm);
+    font-size: 13px; outline: none; transition: var(--tr);
+    font-family: var(--fn-b); background: var(--o50); color: var(--tx-dark);
+}
+.filter-bar input:focus, .filter-bar select:focus {
+    border-color: var(--o400); background: var(--white);
+    box-shadow: 0 0 0 3px var(--oglow);
+}
+.filter-bar input::placeholder { color: var(--o300); }
+.filter-bar button {
+    padding: 9px 20px; border-radius: var(--r-sm); font-size: 13px; font-weight: 700;
+    border: none; cursor: pointer; transition: var(--tr); font-family: var(--fn-b);
+}
+.btn-search {
+    background: linear-gradient(135deg, var(--o500), var(--o700));
+    color: #fff; box-shadow: var(--sh-or);
+}
+.btn-search:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(249,115,22,.38); }
+.btn-reset {
+    background: var(--o50); color: var(--tx-mid);
+    border: 2px solid var(--o100) !important;
+}
+.btn-reset:hover { background: var(--o100); }
+
+.dg-table {
+    width: 100%; border-collapse: separate; border-spacing: 0;
+    background: var(--white); border-radius: var(--r-lg);
+    overflow: hidden; box-shadow: var(--sh-sm);
+    border: 1.5px solid var(--o100);
+}
+.dg-table th {
+    background: var(--o50); padding: 13px 15px; text-align: left;
+    font-family: var(--fn-h); font-size: 11.5px; font-weight: 800;
+    color: var(--o700); text-transform: uppercase; letter-spacing: .5px;
+    border-bottom: 2px solid var(--o100);
+}
+.dg-table th:first-child { border-radius: var(--r-lg) 0 0 0; }
+.dg-table th:last-child  { border-radius: 0 var(--r-lg) 0 0; }
+.dg-table td {
+    padding: 15px; border-bottom: 1px solid var(--o50);
+    font-size: 13px; vertical-align: middle; color: var(--tx-dark);
+}
+.dg-table tr:last-child td { border-bottom: none; }
+.dg-table tbody tr { transition: background var(--tr); }
+.dg-table tbody tr:hover td { background: var(--o50); }
+
+.stars { color: var(--o500); font-size: 15px; letter-spacing: 2px; line-height: 1; }
+.star-empty { color: var(--o100); }
+
+.mon-info { display: flex; align-items: center; gap: 11px; }
+.mon-img {
+    width: 46px; height: 46px; border-radius: var(--r-sm);
+    object-fit: cover; flex-shrink: 0;
+    border: 2px solid var(--o100);
+}
+.mon-img-placeholder {
+    width: 46px; height: 46px; border-radius: var(--r-sm);
+    background: var(--o50); border: 2px solid var(--o100);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--o300); flex-shrink: 0; font-size: 18px;
+}
+.mon-name { font-family: var(--fn-h); font-weight: 700; font-size: 13px; color: var(--tx-dark); }
+
+.khach-name { font-family: var(--fn-h); font-weight: 700; color: var(--tx-dark); }
+.khach-email { font-size: 11.5px; color: var(--tx-light); margin-top: 2px; }
+
+.noi-dung-text {
+    max-width: 220px; color: var(--tx-mid); font-size: 12.5px; margin-top: 5px;
+    overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    line-height: 1.5;
+}
+
+.phan-hoi-box {
+    background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: var(--r-sm);
+    padding: 8px 11px; font-size: 12px; color: #166534; max-width: 220px;
+    line-height: 1.5;
+}
+.chua-phan-hoi {
+    font-size: 11.5px; color: var(--tx-light); font-style: italic;
+    display: flex; align-items: center; gap: 4px;
+}
+
+.badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    font-family: var(--fn-h);
+}
+.badge-hien { background: #f0fdf4; color: #15803d; border: 1.5px solid #bbf7d0; }
+.badge-an   { background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; }
+
+.action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-sm {
+    padding: 6px 11px; border-radius: var(--r-sm); font-size: 11.5px; font-weight: 700;
+    border: none; cursor: pointer; transition: var(--tr); white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--fn-b);
+}
+.btn-reply  { background: var(--o50);  color: var(--o700); border: 1.5px solid var(--o200); }
+.btn-reply:hover { background: linear-gradient(135deg,var(--o500),var(--o700)); color: #fff; border-color: transparent; box-shadow: var(--sh-or); transform: translateY(-1px); }
+.btn-hide   { background: #fef3c7; color: #92400e; border: 1.5px solid #fde68a; }
+.btn-hide:hover { background: #f59e0b; color: #fff; border-color: transparent; transform: translateY(-1px); }
+.btn-show   { background: #f0fdf4; color: #15803d; border: 1.5px solid #bbf7d0; }
+.btn-show:hover { background: #16a34a; color: #fff; border-color: transparent; transform: translateY(-1px); }
+.btn-del    { background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca; }
+.btn-del:hover { background: #dc2626; color: #fff; border-color: transparent; transform: translateY(-1px); }
+
+.row-idx {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--o50); border: 1.5px solid var(--o200);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: var(--o600);
+    font-family: var(--fn-h);
+}
+
+.time-date { font-size: 12.5px; font-weight: 600; color: var(--tx-dark); }
+.time-hour { font-size: 11px; color: var(--tx-light); margin-top: 2px; }
+
+.modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(28,20,16,.52); backdrop-filter: blur(5px);
+    z-index: 9999; align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+    background: var(--white); border-radius: 22px; padding: 30px 32px;
+    width: 520px; max-width: 95%;
+    box-shadow: 0 32px 80px rgba(0,0,0,.22);
+    border-top: 4px solid var(--o500);
+    animation: popIn .24s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn {
+    from { transform: scale(.92) translateY(12px); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+}
+.modal-title {
+    font-family: var(--fn-h); font-size: 17px; font-weight: 800;
+    margin-bottom: 18px; color: var(--tx-dark); letter-spacing: -.3px;
+    display: flex; align-items: center; gap: 9px;
+}
+.modal-title i { color: var(--o500); }
+.modal-info {
+    background: var(--o50); border: 1.5px solid var(--o100);
+    border-radius: var(--r-md); padding: 14px 16px;
+    margin-bottom: 18px; font-size: 13px; color: var(--tx-dark);
+}
+.modal-info .label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--o400); font-weight: 700; margin-bottom: 3px;
+}
+.modal-info .val { font-family: var(--fn-h); font-weight: 700; color: var(--tx-dark); }
+.modal-reply-label {
+    font-family: var(--fn-h); font-size: 13px; font-weight: 700;
+    margin-bottom: 8px; color: var(--tx-dark);
+}
+textarea.modal-textarea {
+    width: 100%; min-height: 100px; padding: 11px 14px;
+    border: 2px solid var(--o100); border-radius: var(--r-md);
+    font-size: 13px; resize: vertical; outline: none;
+    font-family: var(--fn-b); background: var(--o50); color: var(--tx-dark);
+    transition: var(--tr);
+}
+textarea.modal-textarea:focus {
+    border-color: var(--o400); background: var(--white);
+    box-shadow: 0 0 0 3px var(--oglow);
+}
+textarea.modal-textarea::placeholder { color: var(--o300); }
+.modal-btns { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+.modal-btn-cancel {
+    padding: 9px 20px; border-radius: var(--r-sm); font-size: 13px; font-weight: 700;
+    border: 2px solid var(--o100); background: var(--white); color: var(--tx-mid);
+    cursor: pointer; font-family: var(--fn-b); transition: var(--tr);
+}
+.modal-btn-cancel:hover { background: var(--o50); border-color: var(--o300); }
+.modal-btn-send {
+    padding: 9px 22px; border-radius: var(--r-sm); font-size: 13px; font-weight: 800;
+    border: none; cursor: pointer; font-family: var(--fn-b); transition: var(--tr);
+    background: linear-gradient(135deg, var(--o500), var(--o700));
+    color: #fff; box-shadow: var(--sh-or);
+    display: inline-flex; align-items: center; gap: 7px;
+}
+.modal-btn-send:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(249,115,22,.4); }
+
+.empty-state {
+    text-align: center; padding: 70px 20px; color: var(--tx-light);
+    background: var(--white); border-radius: var(--r-lg);
+    border: 2px dashed var(--o200); margin-top: 10px;
+}
+.empty-icon {
+    width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 16px;
+    background: var(--o50); display: flex; align-items: center; justify-content: center;
+    font-size: 32px; border: 2px solid var(--o100);
+}
+.empty-state .empty-title { font-family: var(--fn-h); font-size: 16px; font-weight: 700; color: var(--tx-mid); margin-bottom: 6px; }
+.empty-state .empty-sub { font-size: 13px; color: var(--tx-light); }
+
+@media (max-width: 900px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .dg-table { font-size: 12px; }
+}
+</style>
+
+<!-- THÔNG BÁO -->
+<th:block th:if="${msg != null}">
+    <div th:class="${msgType == 'success' ? 'alert alert-success' : 'alert alert-error'}">
+        <i th:class="${msgType == 'success' ? 'bi bi-check-circle-fill' : 'bi bi-x-circle-fill'}"></i>
+        <span th:text="${msg}"></span>
+    </div>
+</th:block>
+
+<!-- THỐNG KÊ -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#eff6ff; color:#1d4ed8;">💬</div>
+        <div>
+            <div class="stat-val" th:text="${tongDanhGia}">0</div>
+            <div class="stat-label">Tổng đánh giá</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fef3c7; color:#d97706;">⏳</div>
+        <div>
+            <div class="stat-val" style="color:#d97706;" th:text="${chuaPhanHoi}">0</div>
+            <div class="stat-label">Chưa phản hồi</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fff7ed; color:#ea580c;">⭐</div>
+        <div>
+            <div class="stat-val" style="color:#ea580c;">
+                <span th:text="${#numbers.formatDecimal(trungBinhSao, 1, 1)}">0.0</span>
+            </div>
+            <div class="stat-label">Sao trung bình</div>
+        </div>
+    </div>
+</div>
+
+<!-- BỘ LỌC -->
+<form method="get" action="/admin" class="filter-bar">
+    <input type="hidden" name="action" value="danhgia"/>
+    <input type="text" name="keyword" th:value="${keyword}" placeholder="🔍 Tìm khách / món / nội dung..."/>
+    <select name="soSao">
+        <option value="">⭐ Tất cả sao</option>
+        <option value="5" th:selected="${soSao == '5'}">5 sao</option>
+        <option value="4" th:selected="${soSao == '4'}">4 sao</option>
+        <option value="3" th:selected="${soSao == '3'}">3 sao</option>
+        <option value="2" th:selected="${soSao == '2'}">2 sao</option>
+        <option value="1" th:selected="${soSao == '1'}">1 sao</option>
+    </select>
+    <select name="trangThai">
+        <option value="">Tất cả trạng thái</option>
+        <option value="1" th:selected="${trangThai == '1'}">Đang hiện</option>
+        <option value="0" th:selected="${trangThai == '0'}">Đã ẩn</option>
+    </select>
+    <button type="submit" class="btn-search"><i class="bi bi-search"></i> Lọc</button>
+    <a th:href="@{/admin?action=danhgia}" class="btn-reset" style="padding:7px 18px; border-radius:8px; text-decoration:none; font-size:13px; font-weight:600;">
+        <i class="bi bi-arrow-counterclockwise"></i> Đặt lại
+    </a>
+</form>
+
+<!-- DANH SÁCH -->
+<th:block th:if="${#lists.isEmpty(danhSach)}">
+    <div class="empty-state">
+        <div class="empty-icon">⭐</div>
+        <div class="empty-title">Chưa có đánh giá nào</div>
+        <div class="empty-sub">Đánh giá từ khách hàng sẽ hiển thị ở đây</div>
+    </div>
+</th:block>
+
+<th:block th:unless="${#lists.isEmpty(danhSach)}">
+<div style="overflow-x:auto;">
+<table class="dg-table">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Món ăn</th>
+            <th>Khách hàng</th>
+            <th>Đánh giá</th>
+            <th>Phản hồi</th>
+            <th>Thời gian</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+    <tr th:each="dg, stStat : ${danhSach}">
+        <!-- STT -->
+        <td><div class="row-idx" th:text="${stStat.index + 1}">1</div></td>
+
+        <!-- MÓN ĂN -->
+        <td>
+            <div class="mon-info">
+                <img th:if="${not #strings.isEmpty(dg.hinhAnh)}"
+                     th:src="${dg.hinhAnh}" class="mon-img" th:alt="${dg.tenMon}">
+                <div th:unless="${not #strings.isEmpty(dg.hinhAnh)}"
+                     class="mon-img-placeholder"><i class="bi bi-image"></i></div>
+                <div class="mon-name" th:text="${dg.tenMon}"></div>
+            </div>
+        </td>
+
+        <!-- KHÁCH HÀNG -->
+        <td>
+            <div class="khach-name" th:text="${dg.hoTen}"></div>
+            <div class="khach-email" th:text="${dg.email}"></div>
+        </td>
+
+        <!-- ĐÁNH GIÁ -->
+        <td>
+            <div class="stars">
+                <th:block th:each="i : ${#numbers.sequence(1,5)}">
+                    <span th:if="${i <= dg.soSao}">★</span>
+                    <span th:unless="${i <= dg.soSao}" class="star-empty">★</span>
+                </th:block>
+            </div>
+            <div class="noi-dung-text" th:text="${dg.noiDung}" style="margin-top:4px;"></div>
+        </td>
+
+        <!-- PHẢN HỒI -->
+        <td>
+            <div th:if="${not #strings.isEmpty(dg.phanHoi)}" class="phan-hoi-box">
+                <i class="bi bi-reply-fill"></i>
+                <span th:text="${dg.phanHoi}"></span>
+            </div>
+            <span th:unless="${not #strings.isEmpty(dg.phanHoi)}" class="chua-phan-hoi">
+                <i class="bi bi-clock"></i> Chưa phản hồi
+            </span>
+        </td>
+
+        <!-- THỜI GIAN -->
+        <td>
+            <div class="time-date" th:text="${#dates.format(dg.thoiGian, 'dd/MM/yyyy')}"></div>
+            <div class="time-hour" th:text="${#dates.format(dg.thoiGian, 'HH:mm')}"></div>
+        </td>
+
+        <!-- TRẠNG THÁI -->
+        <td>
+            <span th:if="${dg.trangThai == 1}" class="badge badge-hien">
+                <i class="bi bi-eye-fill"></i> Hiện
+            </span>
+            <span th:unless="${dg.trangThai == 1}" class="badge badge-an">
+                <i class="bi bi-eye-slash-fill"></i> Ẩn
+            </span>
+        </td>
+
+        <!-- THAO TÁC -->
+        <td>
+            <div class="action-btns">
+                <button class="btn-sm btn-reply"
+                        th:data-id="${dg.danhGiaId}"
+                        th:data-hoten="${dg.hoTen}"
+                        th:data-tenmon="${dg.tenMon}"
+                        th:data-sao="${dg.soSao}"
+                        th:data-noidung="${dg.noiDung}"
+                        th:data-phanhoi="${dg.phanHoi}"
+                        onclick="openReplyFromBtn(this)">
+                    <i class="bi bi-reply-fill"></i>
+                    <span th:text="${not #strings.isEmpty(dg.phanHoi) ? 'Sửa' : 'Trả lời'}"></span>
+                </button>
+
+                <a th:if="${dg.trangThai == 1}"
+                   th:href="@{/admin(action='danhgia-an',id=${dg.danhGiaId})}"
+                   class="btn-sm btn-hide"
+                   onclick="return confirm('Ẩn đánh giá này?')">
+                    <i class="bi bi-eye-slash"></i> Ẩn
+                </a>
+                <a th:unless="${dg.trangThai == 1}"
+                   th:href="@{/admin(action='danhgia-hien',id=${dg.danhGiaId})}"
+                   class="btn-sm btn-show">
+                    <i class="bi bi-eye"></i> Hiện
+                </a>
+
+                <a th:href="@{/admin(action='danhgia-xoa',id=${dg.danhGiaId})}"
+                   class="btn-sm btn-del"
+                   onclick="return confirm('Xoá đánh giá này? Không thể khôi phục!')">
+                    <i class="bi bi-trash3"></i> Xoá
+                </a>
+            </div>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</div>
+</th:block>
+
+<!-- MODAL TRẢ LỜI -->
+<div class="modal-overlay" id="replyModal">
+    <div class="modal-box">
+        <div class="modal-title"><i class="bi bi-reply-fill"></i> Phản hồi đánh giá</div>
+        <div class="modal-info">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <div class="label">Khách hàng</div>
+                    <div class="val" id="rm-khach"></div>
+                </div>
+                <div>
+                    <div class="label">Món ăn</div>
+                    <div class="val" id="rm-mon"></div>
+                </div>
+            </div>
+            <div style="margin-top:10px;">
+                <div class="label">Đánh giá</div>
+                <div class="stars" id="rm-sao" style="font-size:16px;"></div>
+                <div style="font-size:13px; color:#374151; margin-top:4px;" id="rm-noidung"></div>
+            </div>
+        </div>
+        <div class="modal-reply-label">Nội dung phản hồi của bạn:</div>
+        <textarea class="modal-textarea" id="rm-textarea"
+                  placeholder="Nhập phản hồi của nhà hàng..."></textarea>
+        <div class="modal-btns">
+            <button class="modal-btn-cancel" onclick="closeReply()">
+                <i class="bi bi-x"></i> Huỷ
+            </button>
+            <button class="modal-btn-send" onclick="submitReply()">
+                <i class="bi bi-send-fill"></i> Gửi phản hồi
+            </button>
+        </div>
+    </div>
+</div>
+
+<form id="replyForm" method="post" action="/admin" style="display:none;">
+    <input type="hidden" name="action"    value="danhgia-phanhoi"/>
+    <input type="hidden" name="danhGiaId" id="rf-id"/>
+    <input type="hidden" name="phanHoi"   id="rf-phanhoi"/>
+</form>
+
+<script>
+let currentId = null;
+
+function openReplyFromBtn(btn) {
+    openReply(
+        btn.dataset.id,
+        btn.dataset.hoten  || '',
+        btn.dataset.tenmon || '',
+        parseInt(btn.dataset.sao) || 0,
+        btn.dataset.noidung  || '',
+        btn.dataset.phanhoi  || ''
+    );
+}
+
+function openReply(id, hoTen, tenMon, soSao, noiDung, phanHoiCu) {
+    currentId = id;
+    document.getElementById('rm-khach').textContent   = hoTen;
+    document.getElementById('rm-mon').textContent     = tenMon;
+    document.getElementById('rm-noidung').textContent = noiDung || '(không có nội dung)';
+    document.getElementById('rm-textarea').value      = phanHoiCu || '';
+
+    let saoHtml = '';
+    for (let i = 1; i <= 5; i++)
+        saoHtml += i <= soSao ? '★' : '<span class="star-empty">★</span>';
+    document.getElementById('rm-sao').innerHTML = saoHtml;
+
+    document.getElementById('replyModal').classList.add('show');
+    setTimeout(() => document.getElementById('rm-textarea').focus(), 200);
+}
+
+function closeReply() {
+    document.getElementById('replyModal').classList.remove('show');
+    currentId = null;
+}
+
+function submitReply() {
+    const phanHoi = document.getElementById('rm-textarea').value.trim();
+    if (!phanHoi) { alert('Vui lòng nhập nội dung phản hồi!'); return; }
+    document.getElementById('rf-id').value      = currentId;
+    document.getElementById('rf-phanhoi').value = phanHoi;
+    document.getElementById('replyForm').submit();
+}
+
+document.getElementById('replyModal').addEventListener('click', function(e) {
+    if (e.target === this) closeReply();
+});
+</script>
+
+    </th:block>
+</body>
+</html>

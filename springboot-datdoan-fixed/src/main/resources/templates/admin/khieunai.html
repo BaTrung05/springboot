@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Khiếu nại','khieunai',~{::content})}">
+<head></head>
+<body>
+<th:block th:fragment="content">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #ff5c35;
+    --brand2: #e04a26;
+    --orange-50: #fff8f5;
+    --orange-100: #fff3ed;
+    --orange-200: #fde8d8;
+    --orange-300: #fecdbb;
+    --orange-400: #fca07a;
+    --text-dark: #7c2d12;
+    --text-mid: #c07060;
+    --text-light: #e07060;
+  }
+  * { font-family: 'Nunito', sans-serif; }
+
+  /* ── STAT CARDS ── */
+  .kn-stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; margin-bottom: 22px; }
+  .kn-stat {
+    background: #fff; border: 1.5px solid var(--orange-200);
+    border-radius: 20px; padding: 18px 20px;
+    display: flex; align-items: center; gap: 14px;
+    transition: transform .18s, box-shadow .18s;
+    position: relative; overflow: hidden;
+  }
+  .kn-stat::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent, var(--brand)); border-radius: 20px 20px 0 0;
+  }
+  .kn-stat:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(255,92,53,.10); }
+  .kn-stat-ico { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .kn-stat-lbl { font-size: 11px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: .5px; }
+  .kn-stat-val { font-size: 28px; font-weight: 900; color: var(--text-dark); line-height: 1.1; }
+
+  /* ── MAIN CARD ── */
+  .kn-card { background: #fff; border: 1.5px solid var(--orange-200); border-radius: 22px; overflow: hidden; }
+  .kn-card-head {
+    padding: 18px 24px; border-bottom: 1.5px solid var(--orange-200);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--orange-50); flex-wrap: wrap; gap: 8px;
+  }
+  .kn-card-title { font-size: 18px; font-weight: 900; color: var(--text-dark); display: flex; align-items: center; gap: 8px; }
+  .kn-card-title i { color: var(--brand); }
+  .kn-card-sub { font-size: 13px; color: var(--text-mid); font-weight: 600; }
+
+  /* ── TABS ── */
+  .kn-tabs { display: flex; gap: 6px; padding: 14px 24px; flex-wrap: wrap; border-bottom: 1.5px solid var(--orange-200); }
+  .kn-tab {
+    padding: 8px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    border: 1.5px solid var(--orange-200); background: var(--orange-50); color: var(--text-mid);
+    cursor: pointer; transition: all .18s; display: inline-flex; align-items: center; gap: 7px;
+    text-decoration: none;
+  }
+  .kn-tab:hover { border-color: var(--brand); color: var(--brand); background: var(--orange-100); }
+  .kn-tab.active { background: var(--brand); color: #fff; border-color: var(--brand); box-shadow: 0 4px 14px rgba(255,92,53,.28); }
+  .kn-tab .cnt { background: rgba(255,255,255,.25); border-radius: 7px; padding: 1px 8px; font-size: 11px; font-weight: 800; }
+  .kn-tab:not(.active) .cnt { background: var(--orange-200); color: var(--text-light); }
+
+  /* ── FILTER BAR ── */
+  .kn-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 24px; border-bottom: 1.5px solid var(--orange-200); background: #fff; }
+  .kn-filters select, .kn-filters input[type=text], .kn-filters input[type=date] {
+    height: 40px; border: 1.5px solid var(--orange-200); border-radius: 12px;
+    padding: 0 14px; font-size: 13px; font-weight: 600; font-family: 'Nunito', sans-serif;
+    background: var(--orange-50); color: var(--text-dark); outline: none; transition: border-color .18s;
+  }
+  .kn-filters select:focus, .kn-filters input:focus { border-color: var(--brand); background: #fff; }
+  .kn-filters input[type=text] { min-width: 220px; }
+  .kn-filters input[type=text]::placeholder { color: var(--orange-400); }
+  .kn-btn-filter {
+    height: 40px; padding: 0 18px; background: var(--brand); color: #fff;
+    border: none; border-radius: 12px; font-size: 13px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+    font-family: 'Nunito', sans-serif; transition: background .15s;
+  }
+  .kn-btn-filter:hover { background: var(--brand2); }
+  .kn-btn-reset {
+    height: 40px; padding: 0 16px; border: 1.5px solid var(--orange-200);
+    border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--text-mid);
+    background: var(--orange-50); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Nunito', sans-serif; text-decoration: none; transition: all .15s;
+  }
+  .kn-btn-reset:hover { border-color: var(--brand); color: var(--brand); }
+
+  /* ── TABLE ── */
+  .kn-table { width: 100%; border-collapse: collapse; }
+  .kn-table thead tr { background: var(--orange-50); border-bottom: 1.5px solid var(--orange-200); }
+  .kn-table thead th { padding: 13px 16px; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; letter-spacing: .6px; white-space: nowrap; }
+  .kn-table tbody tr { border-bottom: 1px solid var(--orange-50); transition: background .13s; }
+  .kn-table tbody tr:last-child { border-bottom: none; }
+  .kn-table tbody tr:hover > td { background: var(--orange-50); }
+  .kn-table td { padding: 13px 16px; vertical-align: middle; font-size: 14px; color: #334155; }
+
+  .kn-ma { font-weight: 800; color: var(--text-dark); }
+  .kn-don { font-weight: 700; color: var(--brand); }
+  .kn-ten { font-weight: 700; color: var(--text-dark); }
+  .kn-time { font-size: 12px; color: var(--text-mid); font-weight: 600; white-space: nowrap; }
+  .kn-desc { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--text-mid); font-weight: 600; }
+
+  /* ── LOAI BADGES ── */
+  .loai-badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+  .loai-thieu   { background: var(--orange-100); color: #c2410c; border: 1px solid var(--orange-300); }
+  .loai-sai     { background: #fefce8; color: #a16207; border: 1px solid #fde68a; }
+  .loai-nguoi   { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+  .loai-donggoi { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+  .loai-giaolau { background: #fdf4ff; color: #9333ea; border: 1px solid #e9d5ff; }
+  .loai-khac    { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+  /* ── STATUS BADGES ── */
+  .tt-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+  .tt-chuaxuly   { background: var(--orange-100); color: #c2410c; border: 1px solid var(--orange-300); }
+  .tt-dangxuly   { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .tt-dagiaiquet { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  .tt-dadong     { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+  .tt-tuchoi     { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+
+  /* ── ACTION BUTTONS ── */
+  .kn-act-wrap { display: flex; gap: 6px; }
+  .act-btn { width: 34px; height: 34px; border-radius: 10px; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; transition: all .15s; text-decoration: none; }
+  .act-view  { background: #fff5f2; color: #c2410c; }
+  .act-view:hover  { background: var(--brand); color: #fff; }
+  .act-msg   { background: #f0fdf4; color: #15803d; }
+  .act-msg:hover   { background: #15803d; color: #fff; }
+  .act-deny  { background: #fef2f2; color: #dc2626; }
+  .act-deny:hover  { background: #dc2626; color: #fff; }
+
+  /* ── EMPTY ── */
+  .kn-empty { text-align: center; padding: 60px 20px; color: var(--orange-400); }
+  .kn-empty i { font-size: 44px; display: block; margin-bottom: 14px; opacity: .4; }
+  .kn-empty p { font-size: 14px; font-weight: 700; }
+
+  /* ── PAGINATION ── */
+  .kn-page { padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-top: 1.5px solid var(--orange-200); }
+  .kn-page-info { font-size: 13px; color: var(--text-mid); font-weight: 600; }
+  .kn-page-btns { display: flex; gap: 6px; align-items: center; }
+  .kn-pg-btn {
+    height: 34px; min-width: 34px; padding: 0 10px; border-radius: 10px;
+    border: 1.5px solid var(--orange-200); background: var(--orange-50); color: var(--text-mid);
+    font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; transition: all .15s;
+    font-family: 'Nunito', sans-serif;
+  }
+  .kn-pg-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .kn-pg-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+  /* ── MODAL ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 22px; width: min(620px, 95vw); max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,.16); border: 1.5px solid var(--orange-200);
+  }
+  .modal-head {
+    padding: 20px 28px; border-bottom: 1.5px solid var(--orange-200);
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; position: sticky; top: 0; z-index: 1;
+  }
+  .modal-head h3 { font-size: 18px; font-weight: 900; color: var(--text-dark); display: flex; align-items: center; gap: 9px; }
+  .modal-head h3 i { color: var(--brand); }
+  .modal-close {
+    width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--orange-200);
+    background: #fff; cursor: pointer; font-size: 17px; display: flex; align-items: center; justify-content: center;
+    transition: all .15s; color: var(--text-mid);
+  }
+  .modal-close:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .modal-body { padding: 24px 28px; }
+  .modal-footer { padding: 16px 28px; border-top: 1.5px solid var(--orange-200); display: flex; justify-content: flex-end; gap: 10px; background: #fff; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+  .info-item label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-light); font-weight: 800; display: block; margin-bottom: 4px; }
+  .info-item span  { font-size: 14px; font-weight: 700; color: var(--text-dark); }
+
+  .m-section-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--text-light); display: block; margin-bottom: 6px; }
+  .m-mota-box { background: var(--orange-50); border: 1.5px solid var(--orange-200); border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.7; color: var(--text-dark); font-weight: 600; margin-bottom: 16px; }
+
+  .phanhoiarea {
+    width: 100%; border: 1.5px solid var(--orange-200); border-radius: 12px;
+    padding: 12px 14px; font-size: 14px; font-family: 'Nunito', sans-serif; font-weight: 600;
+    resize: vertical; min-height: 90px; background: var(--orange-50); color: var(--text-dark);
+    transition: border-color .18s; box-sizing: border-box;
+  }
+  .phanhoiarea:focus { outline: none; border-color: var(--brand); background: #fff; }
+
+  .kn-btn-primary {
+    padding: 10px 22px; background: var(--brand); color: #fff; border: none;
+    border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; font-family: 'Nunito', sans-serif;
+    transition: background .15s;
+  }
+  .kn-btn-primary:hover { background: var(--brand2); }
+  .kn-btn-outline {
+    padding: 10px 20px; border: 1.5px solid var(--orange-200); border-radius: 12px;
+    font-size: 14px; font-weight: 700; color: var(--text-mid); background: #fff;
+    cursor: pointer; font-family: 'Nunito', sans-serif; transition: all .15s;
+  }
+  .kn-btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+  .kn-btn-danger {
+    padding: 10px 22px; background: #dc2626; color: #fff; border: none;
+    border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; font-family: 'Nunito', sans-serif;
+    transition: background .15s;
+  }
+  .kn-btn-danger:hover { background: #b91c1c; }
+
+  .ketqua-box { border-radius: 12px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 12px; border-left: 4px solid transparent; margin-bottom: 16px; }
+  .ketqua-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+  .ketqua-label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; font-weight: 800; margin-bottom: 4px; opacity: .7; display: block; }
+  .ketqua-val { font-size: 14px; font-weight: 700; }
+  .ketqua-ghi { font-size: 12.5px; margin-top: 4px; opacity: .8; }
+
+  .tc-info { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #c2410c; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 7px; }
+</style>
+
+<!-- STAT CARDS -->
+<div class="kn-stats">
+  <div class="kn-stat" style="--accent:#ff5c35;">
+    <div class="kn-stat-ico" style="background:var(--orange-100);"><i class="bi bi-megaphone-fill" style="color:var(--brand);"></i></div>
+    <div><div class="kn-stat-val">[[${tongTatCa}]]</div><div class="kn-stat-lbl">Tổng khiếu nại</div></div>
+  </div>
+  <div class="kn-stat" style="--accent:#f97316;">
+    <div class="kn-stat-ico" style="background:#fff4ed;"><i class="bi bi-hourglass-split" style="color:#f97316;"></i></div>
+    <div><div class="kn-stat-val" style="color:#c2410c;">[[${chuaXuLy}]]</div><div class="kn-stat-lbl">Chưa xử lý</div></div>
+  </div>
+  <div class="kn-stat" style="--accent:#3b82f6;">
+    <div class="kn-stat-ico" style="background:#eff6ff;"><i class="bi bi-gear-fill" style="color:#3b82f6;"></i></div>
+    <div><div class="kn-stat-val" style="color:#1d4ed8;">[[${dangXuLy}]]</div><div class="kn-stat-lbl">Đang xử lý</div></div>
+  </div>
+  <div class="kn-stat" style="--accent:#22c55e;">
+    <div class="kn-stat-ico" style="background:#f0fdf4;"><i class="bi bi-check-circle-fill" style="color:#22c55e;"></i></div>
+    <div><div class="kn-stat-val" style="color:#15803d;">[[${daGiaiQuyet}]]</div><div class="kn-stat-lbl">Đã giải quyết</div></div>
+  </div>
+  <div class="kn-stat" style="--accent:#dc2626;">
+    <div class="kn-stat-ico" style="background:#fef2f2;"><i class="bi bi-slash-circle-fill" style="color:#dc2626;"></i></div>
+    <div><div class="kn-stat-val" style="color:#dc2626;">[[${tuChoiXuLy}]]</div><div class="kn-stat-lbl">Từ chối xử lý</div></div>
+  </div>
+</div>
+
+<!-- MAIN CARD -->
+<div class="kn-card">
+  <!-- Header -->
+  <div class="kn-card-head">
+    <div class="kn-card-title">
+      <i class="bi bi-megaphone-fill"></i> Phản hồi khách hàng
+    </div>
+    <span class="kn-card-sub">Quản lý các phản hồi và vấn đề từ khách hàng</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="kn-tabs">
+    <a th:href="@{?action=khieunai}"
+       th:class="${trangThaiFilter == null or trangThaiFilter == ''} ? 'kn-tab active' : 'kn-tab'">
+      Tất cả <span class="cnt" th:text="${tongTatCa}"></span>
+    </a>
+    <a th:href="@{?action=khieunai&trangThai=Chưa+xử+lý}"
+       th:class="${trangThaiFilter == 'Chưa xử lý'} ? 'kn-tab active' : 'kn-tab'">
+      Chưa xử lý <span class="cnt" th:text="${chuaXuLy}"></span>
+    </a>
+    <a th:href="@{?action=khieunai&trangThai=Đang+xử+lý}"
+       th:class="${trangThaiFilter == 'Đang xử lý'} ? 'kn-tab active' : 'kn-tab'">
+      Đang xử lý <span class="cnt" th:text="${dangXuLy}"></span>
+    </a>
+    <a th:href="@{?action=khieunai&trangThai=Từ+chối+xử+lý}"
+       th:class="${trangThaiFilter == 'Từ chối xử lý'} ? 'kn-tab active' : 'kn-tab'">
+      Từ chối xử lý <span class="cnt" th:text="${tuChoiXuLy}"></span>
+    </a>
+    <a th:href="@{?action=khieunai&trangThai=Đã+giải+quyết}"
+       th:class="${trangThaiFilter == 'Đã giải quyết'} ? 'kn-tab active' : 'kn-tab'">
+      Đã giải quyết <span class="cnt" th:text="${daGiaiQuyet}"></span>
+    </a>
+    <a th:href="@{?action=khieunai&trangThai=Đã+đóng}"
+       th:class="${trangThaiFilter == 'Đã đóng'} ? 'kn-tab active' : 'kn-tab'">
+      Đã đóng
+    </a>
+  </div>
+
+  <!-- Filters -->
+  <form method="get" action="" class="kn-filters" id="filterForm">
+    <input type="hidden" name="action" value="khieunai">
+    <th:block th:if="${not #lists.isEmpty(trangThaiFilter)}">
+      <input type="hidden" name="trangThai" value="[[${trangThaiFilter}]]">
+    </th:block>
+    <select name="loaiVanDe" onchange="document.getElementById('filterForm').submit()">
+      <option value="">Tất cả loại vấn đề</option>
+      <option value="Thiếu món"        [[${loaiVanDeFilter=='Thiếu món'?'selected':''}]]>Thiếu món</option>
+      <option value="Sai món"          [[${loaiVanDeFilter=='Sai món'?'selected':''}]]>Sai món</option>
+      <option value="Món bị nguội"     [[${loaiVanDeFilter=='Món bị nguội'?'selected':''}]]>Món bị nguội / kém chất lượng</option>
+      <option value="Đóng gói kém"     [[${loaiVanDeFilter=='Đóng gói kém'?'selected':''}]]>Đóng gói kém</option>
+      <option value="Giao hàng quá lâu"[[${loaiVanDeFilter=='Giao hàng quá lâu'?'selected':''}]]>Giao hàng quá lâu</option>
+      <option value="Khác"             [[${loaiVanDeFilter=='Khác'?'selected':''}]]>Khác</option>
+    </select>
+    <input type="date" name="tuNgay"  value="[[${tuNgayFilter}]]"  title="Từ ngày">
+    <input type="date" name="denNgay" value="[[${denNgayFilter}]]" title="Đến ngày">
+    <input type="text" name="tuKhoa"  th:value="${tuKhoaFilter}" placeholder="🔍 Tìm mã đơn, tên khách…">
+    <button type="submit" class="kn-btn-filter"><i class="bi bi-funnel-fill"></i> Lọc</button>
+    <a th:href="@{?action=khieunai}" class="kn-btn-reset"><i class="bi bi-arrow-clockwise"></i> Đặt lại</a>
+  </form>
+
+  <!-- Table -->
+  <div style="overflow-x:auto;">
+    <th:block th:if="${#lists.isEmpty(listKhieuNai)}">
+      <div class="kn-empty"><i class="bi bi-inbox"></i><p>Không có khiếu nại nào phù hợp</p></div>
+    </th:block>
+    <th:block th:unless="${#lists.isEmpty(listKhieuNai)}">
+      <table class="kn-table">
+        <thead>
+          <tr>
+            <th>Mã phản hồi</th>
+            <th>Mã đơn hàng</th>
+            <th>Khách hàng</th>
+            <th>Loại vấn đề</th>
+            <th>Mô tả</th>
+            <th>Thời gian</th>
+            <th>Trạng thái</th>
+            <th style="text-align:center;">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <th:block th:each="kn : ${listKhieuNai}">
+            <tr>
+              <td><span class="kn-ma">[[${kn.maHienThi}]]</span></td>
+              <td><span class="kn-don">[[${kn.maDonHang}]]</span></td>
+              <td><span class="kn-ten">[[${kn.tenKhachHang}]]</span></td>
+              <td>
+                <span class="loai-badge"
+                  th:classappend="${kn.loaiVanDe == 'Thiếu món'} ? 'loai-thieu' :
+                    (${kn.loaiVanDe == 'Sai món'} ? 'loai-sai' :
+                    (${kn.loaiVanDe == 'Món bị nguội'} ? 'loai-nguoi' :
+                    (${kn.loaiVanDe == 'Đóng gói kém'} ? 'loai-donggoi' :
+                    (${kn.loaiVanDe == 'Giao hàng quá lâu'} ? 'loai-giaolau' : 'loai-khac'))))">
+                  [[${kn.loaiVanDe}]]
+                </span>
+              </td>
+              <td><div class="kn-desc" th:title="${kn.moTa}">[[${kn.moTa}]]</div></td>
+              <td><span class="kn-time" th:text="${#dates.format(kn.thoiGian,'dd/MM/yyyy HH:mm')}"></span></td>
+              <td>
+                <span th:class="${'tt-badge ' +
+                  (kn.trangThai=='Chưa xử lý'?'tt-chuaxuly':
+                  (kn.trangThai=='Đang xử lý'?'tt-dangxuly':
+                  (kn.trangThai=='Đã giải quyết'?'tt-dagiaiquet':
+                  (kn.trangThai=='Từ chối xử lý'?'tt-tuchoi':'tt-dadong'))))}">
+                  <i th:class="${'bi '+(kn.trangThai=='Chưa xử lý'?'bi-clock':
+                    (kn.trangThai=='Đang xử lý'?'bi-gear':
+                    (kn.trangThai=='Đã giải quyết'?'bi-check-circle':
+                    (kn.trangThai=='Từ chối xử lý'?'bi-slash-circle':'bi-x-circle'))))}"></i>
+                  <span th:text="${kn.trangThai}"></span>
+                </span>
+              </td>
+              <td>
+                <div class="kn-act-wrap" style="justify-content:center;">
+                  <button class="act-btn act-view btn-open-modal" title="Xem chi tiết"
+                    th:data-id="${kn.khieuNaiId}" th:data-ma="${kn.maHienThi}"
+                    th:data-don="${kn.maDonHang}" th:data-ten="${kn.tenKhachHang}"
+                    th:data-loai="${kn.loaiVanDe}" th:data-mota="${kn.moTa}"
+                    th:data-tt="${kn.trangThai}" th:data-phanhoi="${kn.phanHoi}"
+                    th:data-hinh="${kn.hinhAnh}">
+                    <i class="bi bi-eye-fill"></i>
+                  </button>
+                  <a th:href="@{/admin(action='tinnhan',kn_id=${kn.khieuNaiId},kn_don=${kn.maDonHang},kn_ten=${kn.tenKhachHang},kn_ma=${kn.maHienThi},kn_loai=${kn.loaiVanDe},kn_tt=${kn.trangThai})}"
+                     class="act-btn act-msg" title="Nhắn tin với khách hàng">
+                    <i class="bi bi-chat-dots-fill"></i>
+                  </a>
+                  <th:block th:if="${kn.trangThai == 'Chưa xử lý' || kn.trangThai == 'Đang xử lý'}">
+                    <button class="act-btn act-deny btn-open-tuchoi" type="button" title="Từ chối xử lý"
+                      th:data-id="${kn.khieuNaiId}" th:data-ma="${kn.maHienThi}"
+                      th:data-don="${kn.maDonHang}" th:data-ten="${kn.tenKhachHang}"
+                      th:data-loai="${kn.loaiVanDe}" th:data-mota="${kn.moTa}"
+                      th:data-tt="${kn.trangThai}" th:data-phanhoi="${kn.phanHoi}"
+                      th:data-hinh="${kn.hinhAnh}">
+                      <i class="bi bi-slash-circle-fill"></i>
+                    </button>
+                  </th:block>
+                </div>
+              </td>
+            </tr>
+          </th:block>
+        </tbody>
+      </table>
+    </th:block>
+  </div>
+
+  <!-- Pagination -->
+  <th:block th:if="${totalPages > 1}">
+    <div class="kn-page">
+      <span class="kn-page-info">
+        Hiển thị [[${(pageNum-1)*pageSize+1}]] đến
+        [[${pageNum*pageSize < totalItems ? pageNum*pageSize : totalItems}]]
+        của [[${totalItems}]] khiếu nại
+      </span>
+      <div class="kn-page-btns">
+        <th:block th:if="${pageNum > 1}">
+          <a th:href="@{?action=khieunai&page=${pageNum-1}&trangThai=${trangThaiFilter}&loaiVanDe=${loaiVanDeFilter}&tuKhoa=${tuKhoaFilter}}"
+             class="kn-pg-btn"><i class="bi bi-chevron-left"></i></a>
+        </th:block>
+        <th:block th:each="p : ${#numbers.sequence(1, totalPages)}">
+          <a th:href="@{?action=khieunai&page=${p}&trangThai=${trangThaiFilter}&loaiVanDe=${loaiVanDeFilter}&tuKhoa=${tuKhoaFilter}}"
+             th:class="${p==pageNum?'kn-pg-btn active':'kn-pg-btn'}">[[${p}]]</a>
+        </th:block>
+        <th:block th:if="${pageNum < totalPages}">
+          <a th:href="@{?action=khieunai&page=${pageNum+1}&trangThai=${trangThaiFilter}&loaiVanDe=${loaiVanDeFilter}&tuKhoa=${tuKhoaFilter}}"
+             class="kn-pg-btn"><i class="bi bi-chevron-right"></i></a>
+        </th:block>
+      </div>
+    </div>
+  </th:block>
+</div>
+
+
+<!-- MODAL XEM CHI TIẾT -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="bi bi-megaphone-fill"></i> Chi tiết khiếu nại <span id="mMaHienThi" style="color:var(--brand);"></span></h3>
+      <button class="modal-close" onclick="closeModal()"><i class="bi bi-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid">
+        <div class="info-item"><label>Mã đơn hàng</label><span id="mMaDonHang" style="color:var(--brand);"></span></div>
+        <div class="info-item"><label>Khách hàng</label><span id="mKhachHang"></span></div>
+        <div class="info-item"><label>Loại vấn đề</label><span id="mLoaiVanDe"></span></div>
+        <div class="info-item"><label>Trạng thái</label><span id="mTrangThai"></span></div>
+      </div>
+      <label class="m-section-lbl">Mô tả chi tiết</label>
+      <div class="m-mota-box" id="mMoTa"></div>
+
+      <div id="mHinhAnhWrap" style="margin-bottom:16px;display:none;">
+        <label class="m-section-lbl">Hình ảnh đính kèm</label>
+        <img id="mHinhAnh" src="" alt="Hình đính kèm" style="max-width:100%;border-radius:12px;max-height:240px;object-fit:cover;border:1.5px solid var(--orange-200);">
+      </div>
+
+      <div id="mKetQuaWrap" style="display:none;">
+        <label class="m-section-lbl">Kết quả xử lý</label>
+        <div id="mKetQuaBox" class="ketqua-box">
+          <div class="ketqua-icon" id="mKetQuaIcon"></div>
+          <div>
+            <span class="ketqua-label" id="mKetQuaLabel"></span>
+            <span class="ketqua-val" id="mKetQuaPhuongThuc"></span>
+            <div class="ketqua-ghi" id="mKetQuaGhiChu" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+
+      <form method="post" action="/admin" id="formPhanHoi">
+        <input type="hidden" name="action" value="khieunai-phanhoi">
+        <input type="hidden" name="khieuNaiId" id="fKhieuNaiId">
+        <label style="font-size:13px;font-weight:700;display:block;margin-bottom:8px;color:var(--text-dark);">
+          <i class="bi bi-reply-fill" style="color:var(--brand);margin-right:4px;"></i>
+          Viết phản hồi cho khách hàng
+        </label>
+        <textarea class="phanhoiarea" name="phanHoi" id="fPhanHoi"
+          placeholder="Chúng tôi xin lỗi về sự bất tiện này. Chúng tôi đã xem xét và..."></textarea>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+          <button type="button" class="kn-btn-outline" onclick="closeModal()">Đóng</button>
+          <button type="submit" class="kn-btn-primary"><i class="bi bi-send-fill"></i> Gửi phản hồi</button>
+        </div>
+      </form>
+
+      <div id="mBtnDongWrap" style="display:none;text-align:right;margin-top:4px;">
+        <button type="button" class="kn-btn-outline" onclick="closeModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL TỪ CHỐI -->
+<div class="modal-overlay" id="modalTuChoiOverlay" onclick="closeModalTuChoiOutside(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="bi bi-slash-circle-fill" style="color:#dc2626;"></i> Từ chối xử lý <span id="tcMaHienThi" style="color:#dc2626;"></span></h3>
+      <button class="modal-close" onclick="closeModalTuChoi()"><i class="bi bi-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="info-grid">
+        <div class="info-item"><label>Mã đơn hàng</label><span id="tcMaDonHang" style="color:var(--brand);"></span></div>
+        <div class="info-item"><label>Khách hàng</label><span id="tcKhachHang"></span></div>
+        <div class="info-item"><label>Loại vấn đề</label><span id="tcLoaiVanDe"></span></div>
+        <div class="info-item"><label>Trạng thái</label><span id="tcTrangThai"></span></div>
+      </div>
+      <label class="m-section-lbl">Mô tả của khách hàng</label>
+      <div class="m-mota-box" id="tcMoTa"></div>
+
+      <div id="tcHinhAnhWrap" style="margin-bottom:16px;display:none;">
+        <label class="m-section-lbl">Hình ảnh đính kèm</label>
+        <img id="tcHinhAnh" src="" alt="Hình đính kèm" style="max-width:100%;border-radius:12px;max-height:200px;object-fit:cover;border:1.5px solid var(--orange-200);">
+      </div>
+
+      <form method="post" action="/admin" id="formTuChoi">
+        <input type="hidden" name="action" value="khieunai-tuchoi">
+        <input type="hidden" name="khieuNaiId" id="tcKhieuNaiId">
+        <input type="hidden" name="trangThai" value="Từ chối xử lý">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:13px;font-weight:700;display:block;margin-bottom:8px;color:var(--text-dark);">
+            <i class="bi bi-exclamation-circle-fill" style="color:#dc2626;margin-right:4px;"></i>
+            Lý do từ chối <span style="color:#dc2626;">*</span>
+          </label>
+          <textarea class="phanhoiarea" name="lyDoTuChoi" id="tcLyDo" required
+            style="border-color:#fca5a5;"
+            placeholder="Ví dụ: Khiếu nại không đủ bằng chứng / Vấn đề không thuộc phạm vi hỗ trợ / ..."></textarea>
+        </div>
+        <div class="tc-info">
+          <i class="bi bi-info-circle-fill"></i>
+          Lý do từ chối sẽ được gửi đến khách hàng như một phản hồi chính thức.
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="kn-btn-outline" onclick="closeModalTuChoi()">Hủy</button>
+          <button type="submit" class="kn-btn-danger"
+            onclick="return document.getElementById('tcLyDo').value.trim()!==''||(alert('Vui lòng nhập lý do từ chối!'),false)">
+            <i class="bi bi-slash-circle-fill"></i> Xác nhận từ chối
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('click', function(e) {
+  var btnView   = e.target.closest('.btn-open-modal');
+  var btnTuChoi = e.target.closest('.btn-open-tuchoi');
+  if (btnView)   { var d=btnView.dataset;   openModal(d.id,d.ma,d.don,d.ten,d.loai,d.mota||'',d.tt,d.phanhoi||'',d.hinh||''); }
+  if (btnTuChoi) { var d=btnTuChoi.dataset; openModalTuChoi(d.id,d.ma,d.don,d.ten,d.loai,d.mota||'',d.tt,d.phanhoi||'',d.hinh||''); }
+});
+
+function openModal(id,maHienThi,maDonHang,tenKhach,loai,moTa,trangThai,phanHoi,hinhAnh) {
+  document.getElementById('mMaHienThi').textContent = maHienThi;
+  document.getElementById('mMaDonHang').textContent = maDonHang;
+  document.getElementById('mKhachHang').textContent = tenKhach;
+  document.getElementById('mLoaiVanDe').textContent = loai;
+  document.getElementById('mMoTa').textContent      = moTa || '(không có mô tả)';
+  document.getElementById('fKhieuNaiId').value      = id;
+  document.getElementById('fPhanHoi').value         = phanHoi || '';
+
+  var ttColors = {
+    'Chưa xử lý'   :'background:#fff4ed;color:#c2410c;border:1px solid #fed7aa;',
+    'Đang xử lý'   :'background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;',
+    'Đã giải quyết':'background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;',
+    'Từ chối xử lý':'background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;',
+    'Đã đóng'      :'background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;'
+  };
+  var ttEl = document.getElementById('mTrangThai');
+  ttEl.textContent = trangThai;
+  ttEl.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;' + (ttColors[trangThai]||'');
+
+  var wrapImg=document.getElementById('mHinhAnhWrap'), imgEl=document.getElementById('mHinhAnh');
+  if (hinhAnh && hinhAnh!=='null' && hinhAnh.trim()!=='') {
+    imgEl.src=(hinhAnh.startsWith('http')||hinhAnh.startsWith('/'))?hinhAnh:'/uploads/'+hinhAnh;
+    imgEl.onerror=function(){wrapImg.style.display='none';};
+    wrapImg.style.display='block';
+  } else { wrapImg.style.display='none'; }
+
+  var isDone = (trangThai==='Đã giải quyết'||trangThai==='Từ chối xử lý'||trangThai==='Đã đóng');
+  var ketQuaWrap = document.getElementById('mKetQuaWrap');
+  if (isDone) {
+    var parts=((phanHoi||'')).split(' — ');
+    var phuongThuc=parts[0].trim(), ghiChu=parts.slice(1).join(' — ').trim();
+    var cfg = {
+      'Đã giải quyết':{bg:'#f0fdf4',border:'#22c55e',color:'#166534',icon:'✅',label:'Phương thức xử lý'},
+      'Từ chối xử lý':{bg:'#fef2f2',border:'#f87171',color:'#991b1b',icon:'🚫',label:'Lý do từ chối'},
+      'Đã đóng'      :{bg:'#f1f5f9',border:'#94a3b8',color:'#475569',icon:'🔒',label:'Ghi chú'}
+    };
+    var c=cfg[trangThai]||cfg['Đã đóng'];
+    var box=document.getElementById('mKetQuaBox');
+    box.style.cssText='background:'+c.bg+';border-left:4px solid '+c.border+';color:'+c.color+';';
+    document.getElementById('mKetQuaIcon').textContent=c.icon;
+    document.getElementById('mKetQuaLabel').textContent=c.label;
+    document.getElementById('mKetQuaPhuongThuc').textContent=phuongThuc||'Khiếu nại đã được xử lý';
+    var gcEl=document.getElementById('mKetQuaGhiChu');
+    if(ghiChu){gcEl.textContent='📝 '+ghiChu;gcEl.style.display='block';}else{gcEl.style.display='none';}
+    ketQuaWrap.style.display='block';
+  } else { ketQuaWrap.style.display='none'; }
+
+  document.getElementById('formPhanHoi').style.display  = isDone?'none':'block';
+  document.getElementById('mBtnDongWrap').style.display = isDone?'block':'none';
+  document.getElementById('modalOverlay').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); document.body.style.overflow=''; }
+function closeModalOutside(e) { if(e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+function openModalTuChoi(id,maHienThi,maDonHang,tenKhach,loai,moTa,trangThai,phanHoi,hinhAnh) {
+  document.getElementById('tcMaHienThi').textContent=maHienThi;
+  document.getElementById('tcMaDonHang').textContent=maDonHang;
+  document.getElementById('tcKhachHang').textContent=tenKhach;
+  document.getElementById('tcLoaiVanDe').textContent=loai;
+  document.getElementById('tcTrangThai').textContent=trangThai;
+  document.getElementById('tcMoTa').textContent=moTa||'(không có mô tả)';
+  document.getElementById('tcKhieuNaiId').value=id;
+  document.getElementById('tcLyDo').value='';
+  var wrapImgTc=document.getElementById('tcHinhAnhWrap'), imgElTc=document.getElementById('tcHinhAnh');
+  if(hinhAnh&&hinhAnh!=='null'&&hinhAnh.trim()!==''){
+    imgElTc.src=(hinhAnh.startsWith('http')||hinhAnh.startsWith('/'))?hinhAnh:'/uploads/'+hinhAnh;
+    imgElTc.onerror=function(){wrapImgTc.style.display='none';};
+    wrapImgTc.style.display='block';
+  } else { wrapImgTc.style.display='none'; }
+  document.getElementById('modalTuChoiOverlay').classList.add('show');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>document.getElementById('tcLyDo').focus(),100);
+}
+function closeModalTuChoi() { document.getElementById('modalTuChoiOverlay').classList.remove('show'); document.body.style.overflow=''; }
+function closeModalTuChoiOutside(e) { if(e.target===document.getElementById('modalTuChoiOverlay')) closeModalTuChoi(); }
+</script>
+</th:block>
+</body>
+</html>

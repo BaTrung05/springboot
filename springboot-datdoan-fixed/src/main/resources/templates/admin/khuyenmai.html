@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Khuyến mãi','khuyenmai',~{::content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root {
+    --brand:        #FF6B35;
+    --brand-light:  #FFF0EB;
+    --pink:         #FF4D80;
+    --pink-light:   #FFF0F5;
+    --peach:        #FFD4C2;
+    --coral:        #FF8C6B;
+    --muted:        #A0737A;
+    --text:         #2D1A20;
+    --text-sub:     #7A5560;
+    --bg:           #FFF8F6;
+    --surface:      #FFFFFF;
+    --border:       rgba(255,107,53,0.15);
+    --radius:       14px;
+    --radius-sm:    8px;
+    --shadow:       0 2px 12px rgba(255,107,53,0.08);
+}
+
+/* ===== PAGE HEADER ===== */
+.km-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+.km-page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.km-title-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--brand), var(--pink));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 18px;
+}
+
+/* ===== STAT CARDS ===== */
+.km-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+    max-width: 640px;
+}
+.km-stat-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow);
+}
+.km-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+.km-stat-icon.green  { background: #FFF0EB; color: var(--brand); }
+.km-stat-icon.orange { background: #FFF0F5; color: var(--pink); }
+.km-stat-icon.red    { background: #FFF5E0; color: #D97706; }
+.km-stat-val   { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+.km-stat-label { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+
+/* ===== FILTER BAR ===== */
+.km-filter-bar {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow);
+}
+.km-filter-bar .form-group { margin: 0; flex: 1; min-width: 140px; }
+.km-filter-bar .form-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    display: block;
+}
+.km-filter-bar .form-control {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+    transition: border-color 0.15s;
+}
+.km-filter-bar .form-control:focus { border-color: var(--brand); outline: none; }
+
+.btn-filter-search {
+    background: var(--brand-light);
+    color: var(--brand);
+    border: 1.5px solid var(--peach);
+    border-radius: var(--radius-sm);
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+.btn-filter-search:hover { background: var(--peach); }
+
+.btn-km-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--pink) 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+    margin-left: auto;
+}
+.btn-km-new:hover { opacity: 0.9; color: #fff; text-decoration: none; }
+
+/* ===== TABLE CARD ===== */
+.km-table-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+.km-table-head {
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+}
+.km-table-head h3 { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; }
+.km-table-head .km-count { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+.km-table-card table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.km-table-card thead th {
+    background: #FFF4F0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 11px 14px;
+    text-align: left;
+    white-space: nowrap;
+}
+.km-table-card tbody tr { border-bottom: 1px solid rgba(255,107,53,0.07); transition: background 0.15s; }
+.km-table-card tbody tr:hover { background: #FFF9F7; }
+.km-table-card tbody tr:last-child { border-bottom: none; }
+.km-table-card td { padding: 13px 14px; vertical-align: middle; }
+
+/* ===== CAMPAIGN NAME ===== */
+.km-campaign-name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.km-campaign-meta { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+
+/* ===== BADGES ===== */
+.km-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.km-badge-all     { background: #F3F0FF; color: #6D4FC7; }
+.km-badge-new     { background: #E0F2FF; color: #0066CC; }
+.km-badge-vip     { background: #FFF4E0; color: #B45309; }
+.km-badge-once    { background: var(--pink-light); color: var(--pink); }
+
+/* ===== CODE CHIP ===== */
+.km-code-chip {
+    font-family: 'Courier New', monospace;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--brand);
+    background: var(--brand-light);
+    border: 1.5px dashed var(--peach);
+    border-radius: 7px;
+    padding: 4px 11px;
+    white-space: nowrap;
+}
+
+/* ===== TYPE BADGES ===== */
+.km-type-pct {
+    background: #FFF0F5;
+    color: var(--pink);
+    border: 1px solid #FFD6E7;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-block;
+}
+.km-type-fixed {
+    background: var(--brand-light);
+    color: var(--brand);
+    border: 1px solid var(--peach);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-block;
+}
+.km-type-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+/* ===== CONDITION ===== */
+.km-cond-label { font-size: 11px; color: var(--muted); }
+.km-cond-val   { font-weight: 700; color: var(--text); font-size: 13px; }
+
+/* ===== TIME ===== */
+.km-time { font-size: 12px; color: var(--text-sub); white-space: nowrap; line-height: 1.8; }
+
+/* ===== PROGRESS ===== */
+.km-usage-text { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.km-usage-inf  { color: var(--muted); font-weight: 400; }
+.km-progress-wrap {
+    background: #FFE8E0;
+    border-radius: 99px;
+    height: 5px;
+    margin-top: 5px;
+    overflow: hidden;
+    min-width: 80px;
+}
+.km-progress-fill {
+    height: 5px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--brand), var(--pink));
+}
+
+/* ===== STATUS BADGES ===== */
+.km-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.km-status-active   { background: #E6FBF0; color: #0F7B45; }
+.km-status-paused   { background: #FFF8E0; color: #B45309; }
+.km-status-ended    { background: #F3F3F3; color: #888; }
+.km-status-upcoming { background: #E6F0FF; color: #1A5FCC; }
+.km-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.km-dot-active   { background: #22C55E; }
+.km-dot-paused   { background: #F59E0B; }
+.km-dot-ended    { background: #9CA3AF; }
+.km-dot-upcoming { background: #3B82F6; }
+
+/* ===== ACTION BUTTONS ===== */
+.km-actions { display: flex; gap: 6px; }
+.km-act-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-sub);
+    transition: all 0.15s;
+    text-decoration: none;
+}
+.km-act-btn:hover          { background: var(--brand-light); color: var(--brand); border-color: var(--peach); text-decoration: none; }
+.km-act-btn.km-act-play:hover  { background: var(--pink-light); color: var(--pink); border-color: #FFD0E5; }
+.km-act-btn.km-act-del:hover   { background: #FFF0F0; color: #E02020; border-color: #FFB3B3; }
+
+/* ===== EMPTY STATE ===== */
+.km-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+}
+.km-empty i { font-size: 48px; display: block; margin-bottom: 12px; opacity: .3; }
+
+/* ===== ALERTS ===== */
+.km-alert {
+    border-radius: var(--radius-sm);
+    padding: 12px 18px;
+    margin-bottom: 18px;
+    font-size: 13.5px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.km-alert-success { background: #E6FBF0; color: #0F7B45; border: 1px solid #A7F0C4; }
+.km-alert-error   { background: #FFF0F0; color: #C0392B; border: 1px solid #FFBCBC; }
+</style>
+
+<!-- ===== ALERTS ===== -->
+<div th:if="${param.msg == 'saved'}" class="km-alert km-alert-success">
+    <i class="bi bi-check-circle-fill"></i> Lưu khuyến mãi thành công!
+</div>
+<div th:if="${param.msg == 'deleted'}" class="km-alert km-alert-error">
+    <i class="bi bi-trash-fill"></i> Đã xóa khuyến mãi.
+</div>
+
+<!-- ===== PAGE HEADER ===== -->
+<div class="km-page-header">
+    <div class="km-page-title">
+        <div class="km-title-icon"><i class="bi bi-tag-fill"></i></div>
+        Khuyến mãi
+    </div>
+</div>
+
+<!-- ===== STAT CARDS ===== -->
+<div class="km-stat-grid">
+    <div class="km-stat-card">
+        <div class="km-stat-icon green"><i class="bi bi-lightning-charge-fill"></i></div>
+        <div>
+            <div class="km-stat-val" th:text="${demDangChay}">0</div>
+            <div class="km-stat-label">Đang chạy</div>
+        </div>
+    </div>
+    <div class="km-stat-card">
+        <div class="km-stat-icon orange"><i class="bi bi-tag-fill"></i></div>
+        <div>
+            <div class="km-stat-val" th:text="${danhSach != null ? danhSach.size() : 0}">0</div>
+            <div class="km-stat-label">Tổng chiến dịch</div>
+        </div>
+    </div>
+    <div class="km-stat-card">
+        <div class="km-stat-icon red"><i class="bi bi-currency-dollar"></i></div>
+        <div>
+            <div class="km-stat-val">
+                <span th:text="${tongTienDaGiam != null ? #numbers.formatDecimal(tongTienDaGiam, 1, 'COMMA', 0, 'POINT') : '0'}">0</span>đ
+            </div>
+            <div class="km-stat-label">Đã giảm (FIXED)</div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== FILTER BAR ===== -->
+<form method="get" action="/admin">
+    <input type="hidden" name="action" value="khuyenmai">
+    <div class="km-filter-bar">
+        <div class="form-group">
+            <label class="form-label">Tìm kiếm</label>
+            <input type="text" name="keyword" class="form-control"
+                   placeholder="Tên chiến dịch hoặc mã code…"
+                   th:value="${keyword}">
+        </div>
+        <div class="form-group" style="max-width:150px;">
+            <label class="form-label">Loại giảm</label>
+            <select name="loaiGiam" class="form-control">
+                <option value="">-- Tất cả --</option>
+                <option value="PERCENT" th:selected="${loaiGiam == 'PERCENT'}">Theo %</option>
+                <option value="FIXED"   th:selected="${loaiGiam == 'FIXED'}">Số tiền cố định</option>
+            </select>
+        </div>
+        <div class="form-group" style="max-width:150px;">
+            <label class="form-label">Trạng thái</label>
+            <select name="trangThai" class="form-control">
+                <option value="">-- Tất cả --</option>
+                <option value="ACTIVE"   th:selected="${trangThai == 'ACTIVE'}">Đang chạy</option>
+                <option value="PAUSED"   th:selected="${trangThai == 'PAUSED'}">Tạm dừng</option>
+                <option value="ENDED"    th:selected="${trangThai == 'ENDED'}">Đã kết thúc</option>
+            </select>
+        </div>
+        <button class="btn-filter-search" type="submit">
+            <i class="bi bi-search"></i> Lọc
+        </button>
+        <a th:href="@{/admin(action='khuyenmai-form')}" class="btn-km-new">
+            <i class="bi bi-plus-lg"></i> Tạo mới
+        </a>
+    </div>
+</form>
+
+<!-- ===== TABLE ===== -->
+<div class="km-table-card">
+    <div class="km-table-head">
+        <h3>Danh sách Khuyến mãi</h3>
+        <span class="km-count"
+              th:text="${(danhSach != null ? danhSach.size() : 0) + ' chiến dịch'}"></span>
+    </div>
+    <div>
+
+        <!-- Empty state -->
+        <div th:if="${danhSach == null or #lists.isEmpty(danhSach)}" class="km-empty">
+            <i class="bi bi-tag"></i>
+            <p>Chưa có khuyến mãi nào. <a th:href="@{/admin(action='khuyenmai-form')}">Tạo ngay →</a></p>
+        </div>
+
+        <table th:unless="${danhSach == null or #lists.isEmpty(danhSach)}">
+            <thead>
+                <tr>
+                    <th>Chiến dịch</th>
+                    <th>Mã Code</th>
+                    <th>Loại giảm</th>
+                    <th>Điều kiện</th>
+                    <th>Thời gian</th>
+                    <th>Lượt dùng</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="km : ${danhSach}">
+
+                    <!-- Chiến dịch -->
+                    <td>
+                        <div class="km-campaign-name" th:text="${km.tenChienDich}"></div>
+                        <div class="km-campaign-meta">
+                            <span th:if="${km.doiTuong == 'NEW'}" class="km-badge km-badge-new">Khách mới</span>
+                            <span th:if="${km.doiTuong == 'VIP'}" class="km-badge km-badge-vip">VIP</span>
+                            <span th:if="${km.doiTuong == 'ALL' or km.doiTuong == null}"
+                                  class="km-badge km-badge-all">Tất cả</span>
+                            <span th:if="${km.moiUserMot}" class="km-badge km-badge-once">1 lần/user</span>
+                        </div>
+                    </td>
+
+                    <!-- Mã Code -->
+                    <td><span class="km-code-chip" th:text="${km.maCode}"></span></td>
+
+                    <!-- Loại giảm -->
+                    <td>
+                        <span th:if="${km.loaiGiam == 'PERCENT'}" class="km-type-pct">
+                            <i class="bi bi-percent"></i> Giảm %
+                        </span>
+                        <div th:if="${km.loaiGiam == 'PERCENT' and km.giamToiDa != null}" class="km-type-sub">
+                            tối đa
+                            <span th:text="${#numbers.formatDecimal(km.giamToiDa, 1, 'COMMA', 0, 'POINT')}"></span>đ
+                        </div>
+                        <span th:if="${km.loaiGiam == 'FIXED'}" class="km-type-fixed">
+                            <i class="bi bi-cash"></i>
+                            Giảm
+                            <span th:text="${km.giaTriGiam != null ? #numbers.formatDecimal(km.giaTriGiam, 1, 'COMMA', 0, 'POINT') : 0}"></span>đ
+                        </span>
+                    </td>
+
+                    <!-- Điều kiện -->
+                    <td>
+                        <div class="km-cond-label">Đơn tối thiểu:</div>
+                        <div class="km-cond-val">
+                            <span th:text="${km.donHangToiThieu != null ? #numbers.formatDecimal(km.donHangToiThieu, 1, 'COMMA', 0, 'POINT') : 0}"></span>đ
+                        </div>
+                    </td>
+
+                    <!-- Thời gian -->
+                    <td class="km-time">
+                        <span th:if="${km.ngayBatDau != null}"
+                              th:text="${#temporals.format(km.ngayBatDau.toLocalDateTime(), 'dd/MM/yyyy')}"></span>
+                        <span th:unless="${km.ngayBatDau != null}">--</span>
+                        <br>→
+                        <span th:if="${km.ngayKetThuc != null}"
+                              th:text="${#temporals.format(km.ngayKetThuc.toLocalDateTime(), 'dd/MM/yyyy')}"></span>
+                        <span th:unless="${km.ngayKetThuc != null}">--</span>
+                    </td>
+
+                    <!-- Lượt dùng -->
+                    <td style="min-width:110px;">
+                        <div th:if="${km.tongLuotDung != null}">
+                            <div class="km-usage-text">
+                                <span th:text="${km.soLuotDaDung}"></span>
+                                / <span th:text="${km.tongLuotDung}"></span>
+                            </div>
+                            <div class="km-progress-wrap">
+                                <div class="km-progress-fill"
+                                     th:style="'width:' + (${km.tongLuotDung > 0 ? (km.soLuotDaDung * 100 / km.tongLuotDung) : 0}) + '%'">
+                                </div>
+                            </div>
+                        </div>
+                        <div th:unless="${km.tongLuotDung != null}" class="km-usage-text">
+                            <span th:text="${km.soLuotDaDung}"></span>
+                            <span class="km-usage-inf">/ ∞</span>
+                        </div>
+                    </td>
+
+                    <!-- Trạng thái -->
+                    <td>
+                        <span th:if="${km.trangThaiHienThi == 'ACTIVE'}" class="km-status km-status-active">
+                            <span class="km-dot km-dot-active"></span>Đang chạy
+                        </span>
+                        <span th:if="${km.trangThaiHienThi == 'PAUSED'}" class="km-status km-status-paused">
+                            <span class="km-dot km-dot-paused"></span>Tạm dừng
+                        </span>
+                        <span th:if="${km.trangThaiHienThi == 'UPCOMING'}" class="km-status km-status-upcoming">
+                            <span class="km-dot km-dot-upcoming"></span>Sắp diễn ra
+                        </span>
+                        <span th:if="${km.trangThaiHienThi == 'ENDED'}" class="km-status km-status-ended">
+                            <span class="km-dot km-dot-ended"></span>Đã kết thúc
+                        </span>
+                    </td>
+
+                    <!-- Thao tác -->
+                    <td>
+                        <div class="km-actions">
+                            <a th:href="@{/admin(action='khuyenmai-form', id=${km.id})}"
+                               class="km-act-btn" title="Sửa">
+                                <i class="bi bi-pencil-fill"></i>
+                            </a>
+                            <a th:if="${km.trangThai == 'ACTIVE'}"
+                               th:href="@{/admin(action='khuyenmai-doi-trang-thai', id=${km.id}, tt='PAUSED')}"
+                               class="km-act-btn" title="Tạm dừng"
+                               onclick="return confirm('Tạm dừng khuyến mãi này?')">
+                                <i class="bi bi-pause-fill"></i>
+                            </a>
+                            <a th:unless="${km.trangThai == 'ACTIVE'}"
+                               th:href="@{/admin(action='khuyenmai-doi-trang-thai', id=${km.id}, tt='ACTIVE')}"
+                               class="km-act-btn km-act-play" title="Kích hoạt lại">
+                                <i class="bi bi-play-fill"></i>
+                            </a>
+                            <a th:href="@{/admin(action='khuyenmai-xoa', id=${km.id})}"
+                               class="km-act-btn km-act-del" title="Xóa"
+                               th:data-ten="${km.tenChienDich}"
+                               onclick="return confirm('Xóa khuyến mãi «' + this.dataset.ten + '»?')">
+                                <i class="bi bi-trash-fill"></i>
+                            </a>
+                        </div>
+                    </td>
+
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+    </th:block>
+</body>
+</html>

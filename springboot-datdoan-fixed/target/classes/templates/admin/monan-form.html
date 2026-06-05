@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      th:replace="~{layouts/backend :: layout('Thêm / Sửa Món','monan',~{::content})}">
+<head></head>
+<body>
+<th:block th:fragment="content">
+
+<div style="max-width:720px; margin:0 auto;">
+    <div style="margin-bottom:20px;">
+        <a th:href="${isNhanVien} ? @{/nv(action='monan')} : @{/admin(action='monan')}" class="btn btn-outline btn-sm">
+            <i class="bi bi-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>
+                <i class="bi bi-pencil-square" style="color:var(--brand); margin-right:8px;"></i>
+                <span th:text="${mon != null} ? 'Chỉnh sửa món ăn' : 'Thêm món ăn mới'"></span>
+            </h3>
+        </div>
+        <div style="padding:32px;">
+            <form method="post" enctype="multipart/form-data"
+                  th:action="${isNhanVien} ? (${mon != null} ? @{/nv(action='monan-sua')} : @{/nv(action='monan-them')}) : (${mon != null} ? @{/admin(action='monan-sua')} : @{/admin(action='monan-them')})">
+
+                <th:block th:if="${mon != null}">
+                    <input type="hidden" name="monAnId" th:value="${mon.monAnId}">
+                    <input type="hidden" name="hinhAnhCu" th:value="${mon.hinhAnh}">
+                </th:block>
+
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label class="form-label">Tên món ăn <span style="color:var(--brand)">*</span></label>
+                    <input type="text" name="tenMon" class="form-control"
+                           th:value="${mon != null} ? ${mon.tenMon} : ''"
+                           placeholder="VD: Gỏi cuốn tôm thịt" required>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                    <div class="form-group">
+                        <label class="form-label">Giá bán (VNĐ) <span style="color:var(--brand)">*</span></label>
+                        <input type="number" name="donGia" class="form-control"
+                               th:value="${mon != null} ? ${mon.donGia} : ''"
+                               placeholder="VD: 85000" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Loại món <span style="color:var(--brand)">*</span></label>
+                        <select name="loaiMonId" class="form-control" required>
+                            <option value="">-- Chọn loại --</option>
+                            <th:block th:each="dm : ${listDanhMuc}">
+                                <option th:value="${dm.danhMucId}"
+                                        th:text="${dm.tenDanhMuc}"
+                                        th:selected="${mon != null and mon.loaiMonId == dm.danhMucId}">
+                                </option>
+                            </th:block>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label class="form-label">Ảnh món ăn</label>
+                    <div id="dropZone"
+                         style="border:2px dashed #e0e0e0; border-radius:12px; padding:24px;
+                                text-align:center; cursor:pointer; transition:border-color .2s;"
+                         onclick="document.getElementById('fileInput').click()"
+                         onmouseover="this.style.borderColor='#ee4d2d'"
+                         onmouseout="this.style.borderColor='#e0e0e0'">
+                        <th:block th:if="${mon != null and mon.hinhAnh != null and !#strings.isEmpty(mon.hinhAnh)}">
+                            <img id="imgPreview"
+                                 th:src="${mon.hinhAnh}"
+                                 style="max-height:200px; border-radius:10px; object-fit:cover;
+                                        display:block; margin:0 auto 12px;">
+                            <div id="uploadHint" style="font-size:13px; color:#999;">
+                                <i class="bi bi-arrow-repeat"></i> Nhấn để đổi ảnh khác
+                            </div>
+                        </th:block>
+                        <th:block th:unless="${mon != null and mon.hinhAnh != null and !#strings.isEmpty(mon.hinhAnh)}">
+                            <img id="imgPreview"
+                                 style="max-height:200px; border-radius:10px; object-fit:cover;
+                                        display:none; margin:0 auto 12px;">
+                            <div id="uploadHint">
+                                <i class="bi bi-cloud-arrow-up" style="font-size:40px; color:#ccc;"></i>
+                                <div style="margin-top:10px; font-size:14px; color:#888; font-weight:500;">
+                                    Nhấn để chọn ảnh từ máy tính
+                                </div>
+                                <div style="font-size:12px; color:#bbb; margin-top:4px;">
+                                    Hỗ trợ JPG, PNG, GIF — tối đa 5MB
+                                </div>
+                            </div>
+                        </th:block>
+                    </div>
+                    <input type="file" id="fileInput" name="hinhAnh"
+                           accept="image/*" style="display:none"
+                           onchange="previewFile(this)">
+                </div>
+
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label class="form-label">Mô tả</label>
+                    <textarea name="moTa" class="form-control" rows="4"
+                              placeholder="Mô tả ngắn về món ăn..."
+                              th:text="${mon != null} ? ${mon.moTa} : ''"></textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom:24px;">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="isActive" class="form-control">
+                        <option value="1" th:selected="${mon == null or mon.active}">✅ Còn bán</option>
+                        <option value="0" th:selected="${mon != null and !mon.active}">❌ Ngưng bán</option>
+                    </select>
+                </div>
+
+                <div style="display:flex; gap:12px;">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i>
+                        <span th:text="${mon != null} ? 'Lưu thay đổi' : 'Thêm món ăn'"></span>
+                    </button>
+                    <a th:href="${isNhanVien} ? @{/nv(action='monan')} : @{/admin(action='monan')}" class="btn btn-outline">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function previewFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById('imgPreview');
+        img.src = e.target.result;
+        img.style.display = 'block';
+        const hint = document.getElementById('uploadHint');
+        hint.innerHTML = '<i class="bi bi-arrow-repeat"></i> Nhấn để đổi ảnh khác';
+        hint.style.fontSize = '13px';
+        hint.style.color = '#999';
+        hint.style.marginTop = '8px';
+    };
+    reader.readAsDataURL(file);
+    document.getElementById('dropZone').style.borderColor = '#ee4d2d';
+}
+</script>
+
+</th:block>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout(~{:: content},~{:: extraHead},'Chi tiết đơn hàng','donhang')}">
+<head>
+    <th:block th:fragment="extraHead"></th:block>
+</head>
+<body>
+    <th:block th:fragment="content">
+<style>
+    .status-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .status-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .status-pending   { background: #fff7ed; color: #c2410c; } .status-pending::before   { background: #f97316; }
+    .status-cooking   { background: #fefce8; color: #a16207; } .status-cooking::before   { background: #eab308; }
+    .status-shipping  { background: #eff6ff; color: #1d4ed8; } .status-shipping::before  { background: #3b82f6; }
+    .status-done      { background: #f0fdf4; color: #15803d; } .status-done::before      { background: #22c55e; }
+    .status-cancelled { background: #f9fafb; color: #6b7280; } .status-cancelled::before { background: #9ca3af; }
+
+    .tab-filters { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    .tab-btn {
+        padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+        border: 1.5px solid #e0e0e0; background: #fff; color: #666; cursor: pointer; transition: all .2s;
+    }
+    .tab-btn:hover  { border-color: var(--brand); color: var(--brand); }
+    .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .tab-btn .count { background: rgba(255,255,255,0.25); border-radius: 999px; padding: 1px 8px; font-size: 11px; margin-left: 4px; }
+    .tab-btn:not(.active) .count { background: #f0f0f0; color: #888; }
+
+    .search-wrap { position: relative; flex: 1; max-width: 320px; }
+    .search-wrap i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #bbb; font-size: 15px; pointer-events: none; }
+    .search-input {
+        width: 100%; padding: 9px 14px 9px 36px; border-radius: 8px;
+        border: 1.5px solid #e0e0e0; font-size: 13px; font-family: 'DM Sans', sans-serif; transition: border-color .2s;
+    }
+    .search-input:focus { outline: none; border-color: var(--brand); }
+
+    .expand-inner {
+        padding: 16px 24px; background: #fffaf9;
+        display: grid; grid-template-columns: 1fr 1fr auto; gap: 20px; align-items: start;
+    }
+    .info-block label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 3px; }
+    .info-block span  { font-size: 14px; color: var(--text); }
+
+    .status-select {
+        padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+        border: 1.5px solid #e0e0e0; cursor: pointer; font-family: 'DM Sans', sans-serif; background: #fff; transition: border-color .2s;
+    }
+    .status-select:focus { outline: none; border-color: var(--brand); }
+
+    .modal-overlay {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 999;
+        display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+    .modal-box {
+        background: #fff; border-radius: 16px; width: 560px; max-width: 95vw;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.18); transform: translateY(20px); transition: transform .25s; overflow: hidden;
+    }
+    .modal-overlay.show .modal-box { transform: translateY(0); }
+    .modal-head { padding: 20px 24px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h4 { font-size: 16px; font-weight: 700; }
+    .modal-close { width: 32px; height: 32px; border-radius: 8px; border: none; background: #f5f5f5; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+    .modal-close:hover { background: #fef2f2; color: var(--brand); }
+    .modal-body   { padding: 24px; }
+    .modal-footer { padding: 16px 24px; border-top: 1px solid #f0f0f0; display: flex; justify-content: flex-end; gap: 10px; }
+
+    .empty-state { text-align: center; padding: 60px 24px; color: var(--muted); }
+    .empty-state i { font-size: 48px; display: block; margin-bottom: 12px; opacity: .3; }
+
+    #toastWrap { position: fixed; bottom: 24px; right: 24px; z-index: 1200; display: flex; flex-direction: column; gap: 8px; }
+    .toast-item {
+        background: #1a1a2e; color: #fff; border-radius: 10px; padding: 12px 20px;
+        font-size: 14px; display: flex; align-items: center; gap: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2); animation: slideUp .3s ease;
+    }
+    .toast-item.removing { opacity: 0; transform: translateX(20px); transition: all .25s; }
+    @keyframes slideUp { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+</style>
+
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fff7ed;"><i class="bi bi-hourglass-split" style="color:#f97316;"></i></div>
+        <div><div class="stat-val" id="cnt-0">—</div><div class="stat-label">Chờ xác nhận</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fefce8;"><i class="bi bi-fire" style="color:#eab308;"></i></div>
+        <div><div class="stat-val" id="cnt-1">—</div><div class="stat-label">Đang chế biến</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#eff6ff;"><i class="bi bi-bicycle" style="color:#3b82f6;"></i></div>
+        <div><div class="stat-val" id="cnt-2">—</div><div class="stat-label">Đang giao</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#f0fdf4;"><i class="bi bi-check-circle-fill" style="color:#22c55e;"></i></div>
+        <div><div class="stat-val" id="cnt-3">—</div><div class="stat-label">Hoàn thành</div></div>
+    </div>
+</div>
+
+
+<div class="card">
+    <div class="card-header" style="flex-wrap:wrap; gap:12px;">
+        <h3>Danh sách đơn hàng</h3>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div class="search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" id="searchInput" class="search-input" placeholder="Tìm tên, SĐT, địa chỉ…">
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadDonHang()">
+                <i class="bi bi-arrow-clockwise"></i> Làm mới
+            </button>
+        </div>
+    </div>
+    <div style="padding: 16px 24px 0;">
+        <div class="tab-filters">
+            <button class="tab-btn active" onclick="filterTab(this,-1)">Tất cả <span class="count" id="tab-cnt--1">0</span></button>
+            <button class="tab-btn"        onclick="filterTab(this, 0)">Chờ xác nhận <span class="count" id="tab-cnt-0">0</span></button>
+            <button class="tab-btn"        onclick="filterTab(this, 1)">Đang chế biến <span class="count" id="tab-cnt-1">0</span></button>
+            <button class="tab-btn"        onclick="filterTab(this, 2)">Đang giao <span class="count" id="tab-cnt-2">0</span></button>
+            <button class="tab-btn"        onclick="filterTab(this, 3)">Hoàn thành <span class="count" id="tab-cnt-3">0</span></button>
+            <button class="tab-btn"        onclick="filterTab(this, 4)">Đã hủy <span class="count" id="tab-cnt-4">0</span></button>
+        </div>
+    </div>
+    <div class="card-body">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:44px;"></th>
+                    <th>#ID</th>
+                    <th>Khách hàng</th>
+                    <th>SĐT</th>
+                    <th>Hình thức</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật TT</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="orderBody">
+                <tr><td colspan="9"><div class="empty-state"><i class="bi bi-receipt"></i>Đang tải dữ liệu…</div></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+<div class="modal-overlay" id="detailModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h4><i class="bi bi-receipt" style="color:var(--brand);margin-right:8px;"></i>Chi tiết đơn <span id="modal-id"></span></h4>
+            <button class="modal-close" onclick="closeModal()"><i class="bi bi-x"></i></button>
+        </div>
+        <div class="modal-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label">Tên khách hàng</label>
+                    <input class="form-control" id="m-tenKhach" type="text">
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label">Số điện thoại</label>
+                    <input class="form-control" id="m-sdt" type="text" readonly style="background:#f9f9f9;">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Địa chỉ giao hàng</label>
+                <input class="form-control" id="m-diaChi" type="text">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label">Hình thức thanh toán</label>
+                    <select class="form-control" id="m-hinhThuc">
+                        <option value="Tiền mặt">Tiền mặt</option>
+                        <option value="Chuyển khoản">Chuyển khoản</option>
+                        <option value="Ví điện tử">Ví điện tử</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label">Tổng tiền</label>
+                    <input class="form-control" id="m-tongTien" type="text" readonly style="background:#f9f9f9;font-weight:700;color:var(--brand);">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">Ghi chú</label>
+                <textarea class="form-control" id="m-ghiChu" rows="2" style="resize:vertical;"></textarea>
+            </div>
+            <div id="m-locked-note" style="display:none;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 14px;font-size:13px;color:#c2410c;margin-top:12px;">
+                <i class="bi bi-lock-fill" style="margin-right:6px;"></i>Đơn đã xác nhận — không thể sửa thông tin, chỉ cập nhật trạng thái ở bảng.
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal()">Đóng</button>
+            <button class="btn btn-primary" id="m-saveBtn" onclick="saveModal()"><i class="bi bi-check2"></i> Lưu thay đổi</button>
+        </div>
+    </div>
+</div>
+
+<div id="toastWrap"></div>
+
+<script>
+    var ctx = '';
+    var allOrders = [], currentFilter = -1, currentSearch = '';
+    var STATUS_LABEL = ['Chờ xác nhận','Đang chế biến','Đang giao','Hoàn thành','Đã hủy'];
+    var STATUS_CLASS = ['status-pending','status-cooking','status-shipping','status-done','status-cancelled'];
+
+    function fmtMoney(v) { return new Intl.NumberFormat('vi-VN').format(v) + ' ₫'; }
+    function htIcon(ht) { return (ht === 'Tiền mặt') ? 'cash' : 'credit-card'; }
+
+    function buildOptions(selected) {
+        var html = '';
+        for (var k = 0; k <= 4; k++) {
+            html += '<option value="' + k + '"' + (selected === k ? ' selected' : '') + '>' + STATUS_LABEL[k] + '</option>';
+        }
+        return html;
+    }
+
+    function loadDonHang() {
+        fetch(ctx + '/nv?action=donhang-data')
+            .then(function(r) { return r.json(); })
+            .then(function(data) { allOrders = data; updateCounters(); render(); })
+            .catch(function() { showToast('<i class="bi bi-exclamation-triangle-fill" style="color:#f97316;"></i> Không thể tải dữ liệu'); });
+    }
+
+    function updateCounters() {
+        var c = {};
+        c['-1'] = allOrders.length;
+        [0,1,2,3,4].forEach(function(k) { c[k] = allOrders.filter(function(o) { return o.trangThai === k; }).length; });
+        [-1,0,1,2,3,4].forEach(function(k) { var el = document.getElementById('tab-cnt-'+k); if(el) el.textContent = c[k]; });
+        [0,1,2,3].forEach(function(k) { var el = document.getElementById('cnt-'+k); if(el) el.textContent = c[k]; });
+    }
+
+    function esc(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
+
+    function render() {
+        var q = currentSearch.toLowerCase();
+        var list = allOrders.filter(function(o) {
+            if (currentFilter !== -1 && o.trangThai !== currentFilter) return false;
+            return !q || (o.tenKhach||'').toLowerCase().indexOf(q) !== -1
+                      || (o.sdt||'').indexOf(q) !== -1
+                      || (o.diaChi||'').toLowerCase().indexOf(q) !== -1;
+        });
+
+        var tbody = document.getElementById('orderBody');
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><i class="bi bi-inbox"></i>Không có đơn hàng nào</div></td></tr>';
+            return;
+        }
+
+        var html = '';
+        list.forEach(function(o) {
+            var id = o.donHangId;
+            var disabledAttr = o.trangThai >= 3 ? 'disabled' : '';
+            var cancelBtn = o.trangThai === 0
+                ? '<button class="btn btn-danger-soft btn-sm" title="Hủy đơn" onclick="cancelOrder(' + id + ')"><i class="bi bi-trash3"></i></button>'
+                : '';
+
+            html += '<tr id="row-' + id + '">'
+                + '<td><button class="btn btn-outline btn-sm" style="padding:4px 9px;" onclick="toggleExpand(' + id + ')"><i class="bi bi-chevron-down" id="chev-' + id + '"></i></button></td>'
+                + '<td><span style="font-weight:700;color:var(--brand);">#' + id + '</span></td>'
+                + '<td style="font-weight:600;">' + esc(o.tenKhach) + '</td>'
+                + '<td style="color:var(--muted);">' + esc(o.sdt) + '</td>'
+                + '<td><span class="badge badge-blue" style="font-size:11px;"><i class="bi bi-' + htIcon(o.hinhThuc) + '"></i>' + esc(o.hinhThuc) + '</span></td>'
+                + '<td style="font-weight:700;">' + fmtMoney(o.tongTien) + '</td>'
+                + '<td><span class="status-badge ' + STATUS_CLASS[o.trangThai] + '">' + STATUS_LABEL[o.trangThai] + '</span></td>'
+                + '<td><select class="status-select" onchange="updateStatus(' + id + ',this.value,this)" ' + disabledAttr + '>'
+                +     buildOptions(o.trangThai)
+                + '</select></td>'
+                + '<td><div style="display:flex;gap:6px;">'
+                +     '<a href="' + ctx + '/nv?action=donhang-detail&id=' + id + '}" class="btn btn-primary btn-sm" title="Xem món ăn"><i class="bi bi-eye"></i></a>'
+                +     '<button class="btn btn-outline btn-sm" title="Sửa thông tin" onclick="openModal(' + id + ')"><i class="bi bi-pencil-square"></i></button>'
+                +     cancelBtn
+                + '</div></td>'
+                + '</tr>'
+                + '<tr id="exp-' + id + '" style="display:none;">'
+                + '<td colspan="9" style="padding:0;">'
+                + '<div class="expand-inner">'
+                +   '<div>'
+                +     '<div class="info-block"><label>Địa chỉ</label><span>' + (esc(o.diaChi)||'—') + '</span></div>'
+                +     '<div class="info-block" style="margin-top:10px;"><label>Ghi chú</label><span>' + (esc(o.ghiChu)||'—') + '</span></div>'
+                +   '</div>'
+                +   '<div>'
+                +     '<div class="info-block"><label>Hình thức</label><span>' + esc(o.hinhThuc) + '</span></div>'
+                +     '<div class="info-block" style="margin-top:10px;"><label>Tổng tiền</label><span style="font-weight:700;color:var(--brand);">' + fmtMoney(o.tongTien) + '</span></div>'
+                +   '</div>'
+                +   '<div style="align-self:center; display:flex; gap:8px;">'
+                +     '<a href="' + ctx + '/nv?action=donhang-detail&id=' + id + '}" class="btn btn-primary btn-sm"><i class="bi bi-eye"></i> Xem món ăn</a>'
+                +     '<button class="btn btn-outline btn-sm" onclick="openModal(' + id + ')"><i class="bi bi-pencil"></i> Sửa thông tin</button>'
+                +   '</div>'
+                + '</div>'
+                + '</td>'
+                + '</tr>';
+        });
+
+        tbody.innerHTML = html;
+    }
+
+    function toggleExpand(id) {
+        var row = document.getElementById('exp-'+id);
+        var icon = document.getElementById('chev-'+id);
+        var show = row.style.display === 'none';
+        row.style.display = show ? 'table-row' : 'none';
+        icon.className = show ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+    }
+
+    function filterTab(btn, val) {
+        document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentFilter = val;
+        render();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', function() {
+        currentSearch = this.value;
+        render();
+    });
+
+    function updateStatus(id, newStatus, sel) {
+        var oldOrder = allOrders.find(function(o) { return o.donHangId === id; });
+        var old = oldOrder ? oldOrder.trangThai : 0;
+        sel.disabled = true;
+        fetch(ctx + '/nv', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: new URLSearchParams({
+                action: 'donhang-status',
+                donHangId: id,
+                trangThai: newStatus
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                var o = allOrders.find(function(o) { return o.donHangId === id; });
+                if (o) o.trangThai = parseInt(newStatus);
+                updateCounters();
+                render();
+                showToast('<i class="bi bi-check-circle-fill" style="color:#22c55e;"></i> Cập nhật trạng thái thành công!');
+            } else {
+                showToast('<i class="bi bi-x-circle-fill" style="color:#f97316;"></i> ' + (res.message || 'Cập nhật thất bại'));
+                sel.value = old;
+                sel.disabled = false;
+            }
+        })
+        .catch(function() { sel.value = old; sel.disabled = false; });
+    }
+
+    function cancelOrder(id) {
+        if (!confirm('Xác nhận hủy đơn hàng #' + id + '?')) return;
+        fetch(ctx + '/nv', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: new URLSearchParams({
+                action:'donhang-status',
+                donHangId:id,
+                trangThai:4
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                var o = allOrders.find(function(o) { return o.donHangId === id; });
+                if (o) o.trangThai = 4;
+                updateCounters();
+                render();
+                showToast('<i class="bi bi-x-circle-fill" style="color:#9ca3af;"></i> Đã hủy đơn hàng #' + id);
+            }
+        });
+    }
+
+    var modalOrderId = null;
+    function openModal(id) {
+        var o = allOrders.find(function(o) { return o.donHangId === id; });
+        if (!o) return;
+        modalOrderId = id;
+        document.getElementById('modal-id').textContent = '#' + id;
+        document.getElementById('m-tenKhach').value = o.tenKhach || '';
+        document.getElementById('m-sdt').value = o.sdt || '';
+        document.getElementById('m-diaChi').value = o.diaChi || '';
+        document.getElementById('m-hinhThuc').value = o.hinhThuc || 'Tiền mặt';
+        document.getElementById('m-ghiChu').value = o.ghiChu || '';
+        document.getElementById('m-tongTien').value = fmtMoney(o.tongTien);
+        var locked = o.trangThai !== 0;
+        ['m-tenKhach','m-diaChi','m-ghiChu'].forEach(function(fid) {
+            var el = document.getElementById(fid);
+            el.readOnly = locked;
+            el.style.background = locked ? '#f9f9f9' : '';
+        });
+        document.getElementById('m-hinhThuc').disabled = locked;
+        document.getElementById('m-hinhThuc').style.background = locked ? '#f9f9f9' : '';
+        document.getElementById('m-locked-note').style.display = locked ? 'block' : 'none';
+        document.getElementById('m-saveBtn').style.display = locked ? 'none' : 'inline-flex';
+        document.getElementById('detailModal').classList.add('show');
+    }
+
+    function closeModal() {
+        document.getElementById('detailModal').classList.remove('show');
+        modalOrderId = null;
+    }
+
+    document.getElementById('detailModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    function saveModal() {
+        if (!modalOrderId) return;
+        fetch(ctx + '/nv', {
+            method: 'POST',
+            body: new URLSearchParams({
+                action: 'donhang-edit',
+                donHangId: modalOrderId,
+                tenKhach: document.getElementById('m-tenKhach').value,
+                diaChi: document.getElementById('m-diaChi').value,
+                hinhThuc: document.getElementById('m-hinhThuc').value,
+                ghiChu: document.getElementById('m-ghiChu').value
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                var o = allOrders.find(function(o) { return o.donHangId === modalOrderId; });
+                if (o) {
+                    o.tenKhach = document.getElementById('m-tenKhach').value;
+                    o.diaChi   = document.getElementById('m-diaChi').value;
+                    o.hinhThuc = document.getElementById('m-hinhThuc').value;
+                    o.ghiChu   = document.getElementById('m-ghiChu').value;
+                }
+                closeModal();
+                render();
+                showToast('<i class="bi bi-check-circle-fill" style="color:#22c55e;"></i> Lưu thông tin thành công!');
+            } else {
+                showToast('<i class="bi bi-x-circle-fill" style="color:#f97316;"></i> ' + (res.message || 'Lưu thất bại'));
+            }
+        });
+    }
+
+    function showToast(msg) {
+        var wrap = document.getElementById('toastWrap');
+        var t = document.createElement('div');
+        t.className = 'toast-item';
+        t.innerHTML = msg;
+        wrap.appendChild(t);
+        setTimeout(function() {
+            t.classList.add('removing');
+            setTimeout(function() { t.remove(); }, 280);
+        }, 3000);
+    }
+
+    loadDonHang();
+</script>
+    </th:block>
+</body>
+</html>

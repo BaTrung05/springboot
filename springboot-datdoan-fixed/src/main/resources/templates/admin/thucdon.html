@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Thực đơn','thucdon',~{::content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+<style>
+    /* ═══ PHONG CÁCH SWITCH ═══════════════════════════════════════════ */
+    .phong-cach-switch {
+        display: flex; gap: 8px; margin-bottom: 24px;
+        flex-wrap: wrap; align-items: center;
+    }
+    .pc-btn {
+        padding: 10px 22px; border-radius: 10px; font-size: 14px; font-weight: 600;
+        border: 2px solid #e0e0e0; background: #fff; color: #555;
+        cursor: pointer; text-decoration: none; transition: all .2s;
+        display: flex; align-items: center; gap: 8px; position: relative;
+    }
+    .pc-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .pc-btn:hover:not(.active) { border-color: var(--brand); color: var(--brand); }
+
+    /* Wrapper chứa nút phong cách + nút 3 chấm */
+    .pc-item { display: flex; align-items: center; gap: 0; position: relative; }
+
+    /* Nút 3 chấm quản lý phong cách */
+    .pc-menu-btn {
+        width: 28px; height: 40px; border: 2px solid #e0e0e0; border-left: none;
+        border-radius: 0 10px 10px 0; background: #fafafa; color: #aaa;
+        font-size: 14px; cursor: pointer; display: none; align-items: center;
+        justify-content: center; transition: all .15s; flex-shrink: 0;
+    }
+    .pc-item:hover .pc-menu-btn { display: flex; }
+    .pc-item:has(.pc-btn.active) .pc-menu-btn {
+        display: flex; background: #fff0f0; border-color: var(--brand); color: var(--brand);
+    }
+    .pc-menu-btn:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+    /* Điều chỉnh pc-btn khi có nút 3 chấm */
+    .pc-item:hover .pc-btn,
+    .pc-item:has(.pc-btn.active) .pc-btn {
+        border-radius: 10px 0 0 10px;
+    }
+
+    /* Dropdown menu */
+    .pc-dropdown {
+        display: none; position: absolute; top: calc(100% + 6px); right: 0;
+        background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); min-width: 160px;
+        z-index: 999; overflow: hidden;
+        animation: dropIn .15s ease;
+    }
+    @keyframes dropIn {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .pc-dropdown.open { display: block; }
+    .pc-dropdown-item {
+        padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+        display: flex; align-items: center; gap: 8px; color: #374151;
+        transition: background .12s;
+    }
+    .pc-dropdown-item:hover { background: #f9fafb; }
+    .pc-dropdown-item.danger { color: #dc2626; }
+    .pc-dropdown-item.danger:hover { background: #fef2f2; }
+    .pc-dropdown-item.warning { color: #d97706; }
+    .pc-dropdown-item.warning:hover { background: #fffbeb; }
+    .pc-dropdown-divider { height: 1px; background: #f3f4f6; margin: 3px 0; }
+
+    /* Badge ẩn trên nút phong cách */
+    .pc-btn.da-an { opacity: 0.55; border-style: dashed; }
+    .pc-an-badge {
+        background: #f1f5f9; color: #64748b; font-size: 10px;
+        padding: 1px 6px; border-radius: 999px; font-weight: 700;
+    }
+
+    /* Nút + thêm phong cách */
+    .pc-add-btn {
+        width: 40px; height: 40px; border-radius: 10px; border: 2px dashed #c7c7c7;
+        background: #fafafa; color: #aaa; font-size: 20px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: all .2s; flex-shrink: 0;
+    }
+    .pc-add-btn:hover { border-color: var(--brand); color: var(--brand); background: #fff5f5; transform: scale(1.08); }
+
+    /* ═══ BỘ LỌC ═══════════════════════════════════════════════════════ */
+    .filter-bar {
+        display: flex; align-items: center; gap: 10px;
+        background: #fff; border-radius: 12px; padding: 12px 16px;
+        box-shadow: var(--shadow); margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .filter-label { font-size: 13px; font-weight: 600; color: #555; white-space: nowrap; }
+    .filter-btn {
+        padding: 6px 16px; border-radius: 8px; font-size: 12px; font-weight: 600;
+        border: 2px solid #e0e0e0; background: #fff; color: #555;
+        cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 5px;
+    }
+    .filter-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .filter-btn:hover:not(.active) { border-color: var(--brand); color: var(--brand); }
+
+    .btn-dang-tat-ca {
+        margin-left: auto; background: var(--brand); color: #fff; border: none;
+        padding: 8px 18px; border-radius: 10px; font-size: 13px; font-weight: 700;
+        cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all .2s;
+    }
+    .btn-dang-tat-ca:hover { filter: brightness(1.1); transform: scale(1.02); }
+
+    /* ═══ CARD ══════════════════════════════════════════════════════════ */
+    .mon-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .mon-card {
+        background: #fff; border-radius: 12px; overflow: hidden;
+        border: 2px solid #f0f0f0; transition: all .2s; position: relative;
+    }
+    .mon-card.da-dang { border-color: #16a34a; box-shadow: 0 0 0 1px #16a34a; }
+    .mon-card.bi-khoa { opacity: 0.72; }
+    .mon-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.1); transform: translateY(-2px); }
+    .mon-card.hidden-by-filter { display: none; }
+
+    .mon-card-img { width: 100%; height: 140px; object-fit: cover; display: block; }
+    .mon-card-img-placeholder {
+        width: 100%; height: 140px; background: #f5f5f5;
+        display: flex; align-items: center; justify-content: center;
+        color: #ccc; font-size: 36px;
+    }
+    .mon-card-body { padding: 12px; }
+    .mon-card-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .mon-card-price { color: var(--brand); font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+    .mon-card-footer { display: flex; justify-content: space-between; align-items: center; }
+
+    .da-dang-badge {
+        position: absolute; top: 8px; right: 8px;
+        background: #16a34a; color: #fff;
+        border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+        display: flex; align-items: center; gap: 4px;
+        box-shadow: 0 2px 6px rgba(22,163,74,0.4);
+    }
+    .chua-dang-badge {
+        position: absolute; top: 8px; right: 8px;
+        background: #f1f5f9; color: #94a3b8;
+        border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+        display: flex; align-items: center; gap: 4px;
+    }
+    .khoa-badge {
+        position: absolute; top: 8px; right: 8px;
+        background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+        border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+        display: flex; align-items: center; gap: 4px;
+    }
+
+    .btn-dang {
+        background: var(--brand); color: #fff; border: none;
+        padding: 6px 14px; border-radius: 8px; font-size: 12px;
+        font-weight: 600; cursor: pointer; transition: all .2s;
+        display: flex; align-items: center; gap: 5px;
+    }
+    .btn-dang:hover { background: var(--brand-dark); transform: scale(1.03); }
+    .btn-dang-disabled {
+        background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+        padding: 6px 14px; border-radius: 8px; font-size: 12px;
+        font-weight: 600; cursor: not-allowed;
+        display: flex; align-items: center; gap: 5px;
+    }
+    .btn-go {
+        background: #fef2f2; color: #dc2626; border: none;
+        padding: 6px 14px; border-radius: 8px; font-size: 12px;
+        font-weight: 600; cursor: pointer; transition: all .2s;
+        display: flex; align-items: center; gap: 5px; text-decoration: none;
+    }
+    .btn-go:hover { background: #dc2626; color: #fff; }
+
+    /* ═══ THỐNG KÊ ══════════════════════════════════════════════════════ */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stats-mini {
+        background: #fff; border-radius: 10px; padding: 16px 20px;
+        box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px;
+        cursor: pointer; transition: all .2s;
+    }
+    .stats-mini:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+    .stats-mini-icon {
+        width: 44px; height: 44px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+
+    .section-title {
+        font-size: 15px; font-weight: 700; margin-bottom: 16px;
+        display: flex; align-items: center; gap: 8px; color: #333; flex-wrap: wrap;
+    }
+    .section-title .count-badge {
+        background: var(--brand); color: #fff;
+        border-radius: 999px; padding: 2px 10px; font-size: 12px;
+    }
+    .section-title .dang-count {
+        background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0;
+        border-radius: 999px; padding: 2px 10px; font-size: 12px;
+    }
+
+    /* ═══ MODAL CẢNH BÁO ════════════════════════════════════════════════ */
+    .warning-modal {
+        display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+        z-index: 9998; align-items: center; justify-content: center;
+    }
+    .warning-modal.show { display: flex; }
+    .warning-modal-box {
+        background: #fff; border-radius: 16px; padding: 28px 32px; max-width: 400px; width: 90%;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2); text-align: center;
+        animation: popIn .2s ease;
+    }
+    @keyframes popIn {
+        from { transform: scale(.85); opacity: 0; }
+        to   { transform: scale(1);   opacity: 1; }
+    }
+    .warning-modal-icon { font-size: 44px; margin-bottom: 12px; }
+    .warning-modal-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: #1e293b; }
+    .warning-modal-desc  { font-size: 13px; color: #64748b; margin-bottom: 20px; line-height: 1.6; }
+    .warning-modal-btns  { display: flex; gap: 10px; justify-content: center; }
+
+    /* ═══ MODAL THÊM PHONG CÁCH ════════════════════════════════════════ */
+    .add-pc-modal {
+        display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+        z-index: 9999; align-items: center; justify-content: center;
+    }
+    .add-pc-modal.show { display: flex; }
+    .add-pc-box {
+        background: #fff; border-radius: 16px; padding: 28px 32px; max-width: 420px; width: 92%;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        animation: popIn .2s ease;
+    }
+    .add-pc-box h3 { font-size: 16px; font-weight: 700; margin: 0 0 18px; color: #1e293b; }
+    .add-pc-field { margin-bottom: 14px; }
+    .add-pc-field label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 5px; }
+    .add-pc-field input {
+        width: 100%; padding: 9px 12px; border: 2px solid #e0e0e0; border-radius: 8px;
+        font-size: 14px; outline: none; transition: border-color .2s; box-sizing: border-box;
+    }
+    .add-pc-field input:focus { border-color: var(--brand); }
+    .emoji-grid {
+        display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    }
+    .emoji-opt {
+        width: 36px; height: 36px; border-radius: 8px; border: 2px solid #e0e0e0;
+        font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        transition: all .15s; background: #fafafa;
+    }
+    .emoji-opt:hover { border-color: var(--brand); transform: scale(1.12); }
+    .emoji-opt.selected { border-color: var(--brand); background: #fff5f5; }
+    .add-pc-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* Empty state filter */
+    #empty-filter-state {
+        display: none; text-align: center; padding: 60px; color: var(--muted);
+        grid-column: 1/-1;
+    }
+
+    @media (max-width: 1100px) { .mon-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) {
+        .mon-grid { grid-template-columns: 1fr; }
+        .btn-dang-tat-ca { margin-left: 0; width: 100%; justify-content: center; }
+    }
+</style>
+
+
+<th:block th:if="${not #lists.isEmpty(msg)}">
+    <th:block>
+        <th:block th:if="${msgType == 'success'}">
+            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> <span th:text="${msg}"></span></div>
+        </th:block>
+        <th:block th:unless="${msgType == 'success'}">
+            <div class="alert alert-error"><i class="bi bi-x-circle-fill"></i> <span th:text="${msg}"></span></div>
+        </th:block>
+    </th:block>
+</th:block>
+
+<!-- THỐNG KÊ ĐỘNG — 1 thẻ cho mỗi phong cách -->
+<div class="stats-row">
+    <th:block th:each="pc : ${phongCachList}">
+        
+	<div class="stats-mini"
+	     th:data-pc="${pc.maPhongCach}"
+	     onclick="setFilter(this.dataset.pc)"
+             th:title="|Lọc món [(${pc.tenPhongCach})] đã đăng|">
+            <div class="stats-mini-icon" style="background:#fff3f0;" th:text="${pc.icon}"></div>
+            <div>
+                <div style="font-size:22px; font-weight:700;" th:text="${soMonMap != null and soMonMap[pc.maPhongCach] != null ? soMonMap[pc.maPhongCach] : 0}">0</div>
+                <div style="font-size:12px; color:var(--muted);">
+                    Món <span th:text="${pc.tenPhongCach}"></span> đang đăng
+                    <i class="bi bi-funnel-fill" style="font-size:10px;opacity:.6;"></i>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</div>
+
+<!-- SWITCH PHONG CÁCH (động) + nút + -->
+<div class="phong-cach-switch" id="pcSwitch">
+   <th:block th:each="pc : ${danhSachPC}">
+        
+        <div class="pc-item" th:id="|pc-item-[(${pc.phongCachId})]|">
+            <a th:href="@{/admin(action='thucdon',phongCach=${pc.maPhongCach})}"
+               th:class="|pc-btn [(${phongCach == pc.maPhongCach ? 'active' : ''})] [(${pc.trangThai == 0 ? 'da-an' : ''})]|"
+               th:id="|pc-btn-[(${pc.phongCachId})]|">
+                <span th:id="|pc-icon-[(${pc.phongCachId})]|" th:text="${pc.icon}"></span>
+                <span th:id="|pc-ten-[(${pc.phongCachId})]|" th:text="${pc.tenPhongCach}"></span>
+                <th:block th:if="${soMon != null and soMon > 0}">
+                    <span style="background:rgba(255,255,255,0.3); padding:1px 8px; border-radius:999px; font-size:11px;">
+                        <span th:text="${soMonMap != null and soMonMap[pc.maPhongCach] != null ? soMonMap[pc.maPhongCach] : 0}"></span>
+                    </span>
+                </th:block>
+                <th:block th:if="${pc.trangThai == 0}">
+                    <span class="pc-an-badge">Ẩn</span>
+                </th:block>
+            </a>
+
+            
+            <button class="pc-menu-btn"
+                    th:onclick="|togglePcMenu(event, [(${pc.phongCachId})])|"
+                    title="Tuỳ chọn">
+                <i class="bi bi-three-dots-vertical"></i>
+            </button>
+
+            
+			<div class="pc-dropdown" th:id="|pc-dropdown-${pc.phongCachId}|">
+
+			    <div class="pc-dropdown-item"
+			         th:data-id="${pc.phongCachId}"
+			         th:data-ten="${pc.tenPhongCach}"
+			         th:data-icon="${pc.icon}"
+			         onclick="openSuaPC(this.dataset.id, this.dataset.ten, this.dataset.icon)">
+			        <i class="bi bi-pencil-fill" style="color:#3b82f6;"></i> Sửa tên & icon
+			    </div>
+
+			    <th:block>
+			        <th:block th:if="${pc.trangThai == 1}">
+			            <div class="pc-dropdown-item warning"
+			                 th:data-id="${pc.phongCachId}"
+			                 th:data-ten="${pc.tenPhongCach}"
+			                 onclick="anPhongCach(event, this.dataset.id, this.dataset.ten, 0)">
+			                <i class="bi bi-eye-slash-fill"></i> Ẩn khỏi thực đơn
+			            </div>
+			        </th:block>
+			        <th:block th:unless="true">
+			            <div class="pc-dropdown-item"
+			                 style="color:#16a34a;"
+			                 th:data-id="${pc.phongCachId}"
+			                 th:data-ten="${pc.tenPhongCach}"
+			                 onclick="anPhongCach(event, this.dataset.id, this.dataset.ten, 1)">
+			                <i class="bi bi-eye-fill"></i> Hiện lại
+			            </div>
+			        </th:block>
+			    </th:block>
+
+			    <th:block th:if="${pc.maPhongCach != 'Asia' and pc.maPhongCach != 'Europe'}">
+			        <div class="pc-dropdown-divider"></div>
+			        <div class="pc-dropdown-item danger"
+			             th:data-id="${pc.phongCachId}"
+			             th:data-ten="${pc.tenPhongCach}"
+			             onclick="xoaPhongCach(event, this.dataset.id, this.dataset.ten)">
+			            <i class="bi bi-trash-fill"></i> Xoá phong cách
+			        </div>
+			    </th:block>
+			</div>
+        </div>
+    </th:block>
+
+    
+    <button class="pc-add-btn" onclick="openAddPC()" title="Thêm phong cách ẩm thực mới">
+        <i class="bi bi-plus-lg"></i>
+    </button>
+</div>
+
+<!-- HƯỚNG DẪN -->
+<div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px;
+            padding:12px 16px; margin-bottom:16px; font-size:13px; color:#92400e;
+            display:flex; align-items:flex-start; gap:10px;">
+    <i class="bi bi-lightbulb-fill" style="color:#f59e0b; font-size:16px; margin-top:1px; flex-shrink:0;"></i>
+    <span>
+        Món <strong style="color:#16a34a;">viền xanh</strong> = đang hiển thị với khách.
+        Món <strong style="color:#92400e; background:#fef3c7; padding:1px 5px; border-radius:4px;">nền vàng</strong>
+        = đã đăng ở phong cách kia, không thể đăng trùng.
+        Click vào <strong>thẻ thống kê</strong> phía trên để lọc nhanh.
+    </span>
+</div>
+
+<!-- FILTER BAR (động) -->
+<div class="filter-bar">
+    <span class="filter-label"><i class="bi bi-funnel"></i> Lọc:</span>
+    <button class="filter-btn active" id="fb-all"  onclick="setFilter('all')">
+        <i class="bi bi-grid-3x3-gap"></i> Tất cả
+    </button>
+    <button class="filter-btn" id="fb-dang"  onclick="setFilter('dang')">
+        <i class="bi bi-check-circle-fill" style="color:#16a34a;"></i> Đã đăng
+    </button>
+    <button class="filter-btn" id="fb-chua"  onclick="setFilter('chua')">
+        <i class="bi bi-eye-slash"></i> Chưa đăng
+    </button>
+    
+    <th:block th:each="pc : ${phongCachList}">
+		<button class="filter-btn"
+		        th:id="|fb-${pc.maPhongCach}|"
+		        th:data-pc="${pc.maPhongCach}"
+		        onclick="setFilter(this.dataset.pc)">
+            <span th:text="${pc.icon + ' Đã đăng ' + pc.tenPhongCach}"></span>
+        </button>
+    </th:block>
+
+	<button class="btn-dang-tat-ca" onclick="dangTatCa()">
+	    <i class="bi bi-upload"></i>
+	    Đăng tất cả vào
+	    <th:block th:each="pc : ${phongCachList}">
+	        <th:block th:if="${pc.maPhongCach == phongCach}">
+	            <span th:text="${pc.icon + ' ' + pc.tenPhongCach}"></span>
+	        </th:block>
+	    </th:block>
+	</button>
+</div>
+
+<!-- DANH SÁCH MÓN -->
+<div class="section-title">
+    <i class="bi bi-grid-3x3-gap-fill" style="color:var(--brand);"></i>
+    Tất cả món —
+    <th:block th:each="pc : ${phongCachList}">
+        <th:block th:if="${pc.maPhongCach == phongCach}">
+            <span th:text="${pc.icon + ' ' + pc.tenPhongCach}"></span>
+        </th:block>
+    </th:block>
+    <span class="count-badge"> món</span>
+    <span class="dang-count">
+        <i class="bi bi-check-circle-fill"></i>
+        <span th:text="${soMonHienTai != null ? soMonHienTai : 0}">0</span> đã đăng
+    </span>
+</div>
+
+<th:block th:if="${#lists.isEmpty(danhSachMon)}">
+    <div style="text-align:center; padding:60px; color:var(--muted);">
+        <i class="bi bi-inbox" style="font-size:48px; display:block; margin-bottom:12px;"></i>
+        Chưa có món ăn nào.
+        <a th:href="@{/admin?action=monan-them}"
+           class="btn btn-primary" style="margin-top:12px; display:inline-flex;">Thêm món ăn</a>
+    </div>
+</th:block>
+
+<div class="mon-grid" id="monGrid">
+    <th:block th:each="m : ${danhSachMon}">
+		<div th:class="|mon-card ${m.daDang ? 'da-dang' : ''} ${m.phongCachDaDang != null and !m.daDang ? 'bi-khoa' : ''}|"
+		     th:data-dang="${m.daDang}"
+		     th:data-pc-khac="${m.phongCachDaDang != null and !m.daDang ? m.phongCachDaDang : ''}"
+		     th:data-pc-dang="${m.daDang ? phongCach : (m.phongCachDaDang != null ? m.phongCachDaDang : '')}">
+
+            
+            <th:block>
+                <th:block th:if="${m.daDang}">
+					<div class="da-dang-badge">
+					    <i class="bi bi-check-circle-fill"></i> Đã đăng
+					    <th:block th:each="pc : ${phongCachList}">
+					        <th:block th:if="${pc.maPhongCach == phongCach}">
+					            · <span th:text="${pc.icon + pc.tenPhongCach}"></span>
+					        </th:block>
+					    </th:block>
+					</div>
+                </th:block>
+                <th:block th:if="${m.phongCachDaDang != null}">
+                    
+				<div class="khoa-badge">
+				    <i class="bi bi-lock-fill"></i> Đã đăng
+				    <th:block th:each="pc : ${phongCachList}">
+				        <th:block th:if="${pc.maPhongCach == m.phongCachDaDang}">
+				            <span th:text="${pc.icon + pc.tenPhongCach}"></span>
+				        </th:block>
+				    </th:block>
+				</div>
+                </th:block>
+                <th:block th:unless="true">
+                    <div class="chua-dang-badge">
+                        <i class="bi bi-eye-slash"></i> Chưa đăng
+                    </div>
+                </th:block>
+            </th:block>
+
+            
+            <th:block>
+                <th:block th:if="${m.hinhAnh != null}">
+                    <img th:src="${m.hinhAnh}"
+                         th:alt="${m.tenMon}" class="mon-card-img">
+                </th:block>
+                <th:block th:unless="true">
+                    <div class="mon-card-img-placeholder"><i class="bi bi-image"></i></div>
+                </th:block>
+            </th:block>
+
+            <div class="mon-card-body">
+                <div class="mon-card-name" th:text="${m.tenMon}"></div>
+                <div class="mon-card-price">
+                    <span th:text="${#numbers.formatInteger(m.donGia, 3, 'COMMA')}"></span>đ
+                    &nbsp;·&nbsp;
+                    <th:block>
+                        <th:block th:if="${m.loaiMonId == 1}"><span style="color:#c2410c;">Khai vị</span></th:block>
+                        <th:block th:if="${m.loaiMonId == 2}"><span style="color:#1d4ed8;">Món chính</span></th:block>
+                        <th:block th:if="${m.loaiMonId == 3}"><span style="color:#7e22ce;">Tráng miệng</span></th:block>
+                        <th:block th:if="${m.loaiMonId == 4}"><span style="color:#15803d;">Đồ uống</span></th:block>
+                    </th:block>
+                </div>
+
+                <div class="mon-card-footer">
+                    <th:block>
+                        <th:block th:if="${m.daDang}">
+							<a th:href="@{/admin?action=thucdon-go&monAnId=${m.monAnId}&phongCach=${phongCach}}"
+							   class="btn-go"
+							   th:data-ten="${m.tenMon}"
+							   onclick="return confirm('Gỡ \'' + this.dataset.ten + '\' khỏi thực đơn?')">
+							    <i class="bi bi-dash-circle"></i> Gỡ xuống
+							</a>
+                            <span style="font-size:11px; color:#16a34a; font-weight:600;">
+                                <i class="bi bi-eye-fill"></i> Đang hiển thị
+                            </span>
+                        </th:block>
+						<th:block th:if="${m.phongCachDaDang != null}">
+						    <button class="btn-dang-disabled"
+						            th:data-ten="${m.tenMon}"
+						            th:data-pc="${m.phongCachDaDang}"
+						            onclick="showWarning(this.dataset.ten, this.dataset.pc)">
+						        <i class="bi bi-lock-fill"></i> Đã đăng rồi
+						    </button>
+						    <span style="font-size:11px; color:#92400e;">
+						        <i class="bi bi-exclamation-triangle-fill"></i> Khoá
+						    </span>
+						</th:block>
+						<th:block th:unless="true">
+						    <button class="btn-dang"
+						            th:data-id="${m.monAnId}"
+						            th:data-ten="${m.tenMon}"
+						            onclick="dangMon(this.dataset.id, this.dataset.ten)">
+						        <i class="bi bi-upload"></i> Đăng lên
+						    </button>
+						    <span style="font-size:11px; color:#94a3b8;">
+						        <i class="bi bi-eye-slash"></i> Ẩn
+						    </span>
+						</th:block>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </th:block>
+
+    <div id="empty-filter-state">
+        <i class="bi bi-search" style="font-size:40px; display:block; margin-bottom:12px;"></i>
+        <div style="font-size:15px; font-weight:600; margin-bottom:6px;">Không có món nào phù hợp</div>
+        <div style="font-size:13px;">Thử chọn bộ lọc khác</div>
+    </div>
+</div>
+
+<!-- MODAL CẢNH BÁO ĐĂNG TRÙNG -->
+<div class="warning-modal" id="warningModal">
+    <div class="warning-modal-box">
+        <div class="warning-modal-icon">⚠️</div>
+        <div class="warning-modal-title" id="wm-title">Không thể đăng món này!</div>
+        <div class="warning-modal-desc"  id="wm-desc"></div>
+        <div class="warning-modal-btns">
+            <button class="btn btn-primary" onclick="closeWarning()">
+                <i class="bi bi-check"></i> Đã hiểu
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL SỬA PHONG CÁCH -->
+<div class="add-pc-modal" id="suaPcModal">
+    <div class="add-pc-box">
+        <h3>✏️ Sửa phong cách ẩm thực</h3>
+        <input type="hidden" id="sua-pc-id">
+
+        <div class="add-pc-field">
+            <label>Tên phong cách <span style="color:#e11d48;">*</span></label>
+            <input type="text" id="sua-pc-ten" placeholder="VD: Nhật Bản, Hàn Quốc…" maxlength="50">
+        </div>
+
+        <div class="add-pc-field">
+            <label>Biểu tượng (chọn hoặc nhập)</label>
+            <div class="emoji-grid" id="suaEmojiGrid">
+                <th:block th:each="e : ${danhSachEmoji}">
+                    <div class="emoji-opt" onclick="selectSuaEmoji(this)" th:text="${e}"></div>
+                </th:block>
+            </div>
+            <input type="text" id="sua-pc-icon" placeholder="Hoặc nhập emoji tuỳ ý…"
+                   style="margin-top:8px;" maxlength="5">
+        </div>
+
+        <div class="add-pc-footer">
+            <button class="btn" onclick="closeSuaPC()"
+                    style="background:#f1f5f9; color:#64748b; border:none; padding:9px 20px; border-radius:8px; font-size:13px; cursor:pointer;">
+                Huỷ
+            </button>
+            <button class="btn btn-primary" onclick="submitSuaPC()" id="btnSuaPC"
+                    style="padding:9px 24px; font-size:13px;">
+                <i class="bi bi-check-circle"></i> Lưu thay đổi
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL THÊM PHONG CÁCH MỚI -->
+<div class="add-pc-modal" id="addPcModal">
+    <div class="add-pc-box">
+        <h3>✨ Thêm phong cách ẩm thực</h3>
+
+        <div class="add-pc-field">
+            <label>Tên phong cách <span style="color:#e11d48;">*</span></label>
+            <input type="text" id="pc-ten" placeholder="VD: Nhật Bản, Hàn Quốc, Mỹ Latin…"
+                   maxlength="50" oninput="previewMa(this.value)">
+        </div>
+
+        <div class="add-pc-field">
+            <label>Mã nhận dạng (tự động)</label>
+            <input type="text" id="pc-ma-preview"
+                   style="background:#f8fafc; color:#64748b; cursor:default;" readonly
+                   placeholder="Sẽ tự sinh từ tên">
+        </div>
+
+        <div class="add-pc-field">
+            <label>Biểu tượng (chọn hoặc nhập)</label>
+            <div class="emoji-grid" id="emojiGrid">
+                <th:block th:each="e : ${danhSachEmoji}">
+                    <div class="emoji-opt" onclick="selectEmoji(this)" th:text="${e}"></div>
+                </th:block>
+            </div>
+            <input type="text" id="pc-icon" placeholder="Hoặc nhập emoji tuỳ ý…"
+                   style="margin-top:8px;" maxlength="5">
+        </div>
+
+        <div class="add-pc-footer">
+            <button class="btn" onclick="closeAddPC()"
+                    style="background:#f1f5f9; color:#64748b; border:none; padding:9px 20px; border-radius:8px; font-size:13px; cursor:pointer;">
+                Huỷ
+            </button>
+            <button class="btn btn-primary" onclick="submitAddPC()" id="btnAddPC"
+                    style="padding:9px 24px; font-size:13px;">
+                <i class="bi bi-plus-circle"></i> Thêm phong cách
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- XOÁ đoạn th:block th:each cho PC_LABEL cũ đi -->
+<script th:inline="javascript">
+const PHONG_CACH = /*[[${phongCach}]]*/ '';
+const CTX        = '';
+const PC_LABEL = /*[[${#maps.isEmpty(pcLabelMap) ? '{}' : pcLabelMap}]]*/ {};
+</script>
+<script>
+
+// ══════════════════════════════════════
+//  ĐĂNG MỘT MÓN (AJAX)
+// ══════════════════════════════════════
+function dangMon(monAnId, tenMon) {
+    if (!confirm('Đăng "' + tenMon + '" lên thực đơn ' + (PC_LABEL[PHONG_CACH]||PHONG_CACH) + '?')) return;
+    _postDang(monAnId, function(data) {
+        showToast(data.success ? 'success' : 'error', data.message);
+        if (data.success) setTimeout(() => location.reload(), 800);
+    });
+}
+
+// ══════════════════════════════════════
+//  ĐĂNG TẤT CẢ
+// ══════════════════════════════════════
+function dangTatCa() {
+    const cards = [...document.querySelectorAll(
+        '#monGrid .mon-card:not([data-dang="true"]):not(.hidden-by-filter)'
+    )].filter(c => !c.dataset.pcKhac);
+
+    if (cards.length === 0) { showToast('error', 'Không có món nào để đăng thêm!'); return; }
+    if (!confirm('Đăng ' + cards.length + ' món chưa đăng lên ' + (PC_LABEL[PHONG_CACH]||PHONG_CACH) + '?')) return;
+
+    const ids = cards.map(c => {
+        const btn = c.querySelector('[onclick*="dangMon"]');
+        if (!btn) return null;
+        const match = btn.getAttribute('onclick').match(/dangMon\((\d+)/);
+        return match ? parseInt(match[1]) : null;
+    }).filter(Boolean);
+
+    if (ids.length === 0) return;
+    let done = 0, errors = 0;
+    showToast('info', 'Đang đăng ' + ids.length + ' món...');
+
+    ids.reduce((p, id) =>
+        p.then(() => new Promise(resolve => {
+            _postDang(id, data => { if (data.success) done++; else errors++; resolve(); });
+        })), Promise.resolve()
+    ).then(() => {
+        showToast('success', 'Đã đăng ' + done + ' món' + (errors > 0 ? ', ' + errors + ' lỗi' : '') + '!');
+        setTimeout(() => location.reload(), 1000);
+    });
+}
+
+function _postDang(monAnId, cb) {
+    const form = new FormData();
+    form.append('action',    'thucdon-dang');
+    form.append('monAnId',   monAnId);
+    form.append('phongCach', PHONG_CACH);
+    fetch(CTX + '/admin', { method: 'POST', body: form })
+        .then(r => r.json()).then(cb)
+        .catch(() => cb({ success: false, message: 'Lỗi kết nối!' }));
+}
+
+// ══════════════════════════════════════
+//  MODAL CẢNH BÁO
+// ══════════════════════════════════════
+function showWarning(tenMon, phongCachKhac) {
+    document.getElementById('wm-title').textContent = '⚠️ Không thể đăng trùng!';
+    document.getElementById('wm-desc').innerHTML =
+        '<strong>"' + tenMon + '"</strong> đã được đăng trên thực đơn <strong>' +
+        (PC_LABEL[phongCachKhac]||phongCachKhac) + '</strong>.<br><br>' +
+        'Mỗi món chỉ được đăng trên <strong>một phong cách</strong>. ' +
+        'Nếu muốn chuyển sang ' + (PC_LABEL[PHONG_CACH]||PHONG_CACH) +
+        ', hãy vào phong cách kia và <strong>Gỡ xuống</strong> trước.';
+    document.getElementById('warningModal').classList.add('show');
+}
+function closeWarning() { document.getElementById('warningModal').classList.remove('show'); }
+document.getElementById('warningModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeWarning(); });
+
+// ══════════════════════════════════════
+//  BỘ LỌC CLIENT-SIDE
+// ══════════════════════════════════════
+let currentFilter = 'all';
+
+function setFilter(type) {
+    currentFilter = type;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    const btnId = type === 'all' ? 'fb-all' : type === 'dang' ? 'fb-dang' : type === 'chua' ? 'fb-chua' : 'fb-' + type;
+    const btn = document.getElementById(btnId);
+    if (btn) btn.classList.add('active');
+
+    const cards = document.querySelectorAll('#monGrid .mon-card');
+    let visible = 0;
+    cards.forEach(card => {
+        const isDaDang = card.dataset.dang === 'true';
+        const pcKhac   = card.dataset.pcKhac;
+        const pcDaDang = card.dataset.pcDang;
+        let show = false;
+        switch (type) {
+            case 'all':   show = true;                                break;
+            case 'dang':  show = isDaDang || pcKhac !== '';           break;
+            case 'chua':  show = !isDaDang && pcKhac === '';          break;
+            default:      show = pcDaDang === type;                   break;
+        }
+        card.classList.toggle('hidden-by-filter', !show);
+        if (show) visible++;
+    });
+    document.getElementById('empty-filter-state').style.display = visible === 0 ? 'block' : 'none';
+}
+
+// ══════════════════════════════════════
+//  MODAL THÊM PHONG CÁCH
+// ══════════════════════════════════════
+let selectedEmoji = '🍽️';
+
+function openAddPC() {
+    document.getElementById('pc-ten').value = '';
+    document.getElementById('pc-icon').value = '';
+    document.getElementById('pc-ma-preview').value = '';
+    document.querySelectorAll('.emoji-opt').forEach(e => e.classList.remove('selected'));
+    selectedEmoji = '🍽️';
+    document.getElementById('addPcModal').classList.add('show');
+    setTimeout(() => document.getElementById('pc-ten').focus(), 100);
+}
+function closeAddPC() {
+    document.getElementById('addPcModal').classList.remove('show');
+}
+document.getElementById('addPcModal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeAddPC();
+});
+document.getElementById('suaPcModal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeSuaPC();
+});
+
+function selectEmoji(el) {
+    document.querySelectorAll('.emoji-opt').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedEmoji = el.textContent.trim();
+    document.getElementById('pc-icon').value = selectedEmoji;
+}
+
+function previewMa(ten) {
+    if (!ten) { document.getElementById('pc-ma-preview').value = ''; return; }
+    // JS bỏ dấu đơn giản (chỉ preview, server mới tính chính xác)
+    let ma = ten.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+               .replace(/[đĐ]/g, d => d === 'đ' ? 'd' : 'D')
+               .replace(/[^a-zA-Z0-9\s]/g, '');
+    ma = ma.split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join('');
+    document.getElementById('pc-ma-preview').value = ma || '';
+}
+
+function submitAddPC() {
+    const ten  = document.getElementById('pc-ten').value.trim();
+    const icon = (document.getElementById('pc-icon').value.trim() || selectedEmoji || '🍽️');
+    if (!ten) { showToast('error', 'Vui lòng nhập tên phong cách!'); return; }
+
+    const btn = document.getElementById('btnAddPC');
+    btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang thêm…';
+
+    const form = new FormData();
+    form.append('action', 'thucdon-them-pc');
+    form.append('ten',    ten);
+    form.append('icon',   icon);
+
+    fetch(CTX + '/admin', { method: 'POST', body: form })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showToast('success', data.message);
+                closeAddPC();
+                // Redirect sang phong cách mới thêm
+                setTimeout(() => {
+                    location.href = CTX + '/admin?action=thucdon&phongCach=' + encodeURIComponent(data.ma);
+                }, 700);
+            } else {
+                showToast('error', data.message);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-plus-circle"></i> Thêm phong cách';
+            }
+        })
+        .catch(() => {
+            showToast('error', 'Lỗi kết nối!');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-plus-circle"></i> Thêm phong cách';
+        });
+}
+
+// ── Xoá phong cách ────────────────────────────────────────────
+function xoaPhongCach(event, id, ten) {
+    event.preventDefault(); event.stopPropagation();
+    closePcMenu();
+    if (!confirm('Xoá phong cách "' + ten + '"?\nChỉ xoá được nếu không còn món nào đang đăng.')) return;
+    location.href = CTX + '/admin?action=thucdon-xoa-pc&id=' + id;
+}
+
+// ══════════════════════════════════════
+//  DROPDOWN MENU PHONG CÁCH
+// ══════════════════════════════════════
+let openMenuId = null;
+
+function togglePcMenu(event, id) {
+    event.preventDefault(); event.stopPropagation();
+    const dropdown = document.getElementById('pc-dropdown-' + id);
+    if (openMenuId && openMenuId !== id) {
+        const prev = document.getElementById('pc-dropdown-' + openMenuId);
+        if (prev) prev.classList.remove('open');
+    }
+    dropdown.classList.toggle('open');
+    openMenuId = dropdown.classList.contains('open') ? id : null;
+}
+
+function closePcMenu() {
+    if (openMenuId) {
+        const el = document.getElementById('pc-dropdown-' + openMenuId);
+        if (el) el.classList.remove('open');
+        openMenuId = null;
+    }
+}
+
+// Đóng dropdown khi click ra ngoài
+document.addEventListener('click', e => {
+    if (!e.target.closest('.pc-item')) closePcMenu();
+});
+
+// ══════════════════════════════════════
+//  SỬA PHONG CÁCH
+// ══════════════════════════════════════
+let selectedSuaEmoji = '';
+
+function openSuaPC(id, ten, icon) {
+    closePcMenu();
+    document.getElementById('sua-pc-id').value  = id;
+    document.getElementById('sua-pc-ten').value = ten;
+    document.getElementById('sua-pc-icon').value = icon || '';
+    selectedSuaEmoji = icon || '';
+    // Highlight emoji nếu có trong lưới
+    document.querySelectorAll('#suaEmojiGrid .emoji-opt').forEach(e => {
+        e.classList.toggle('selected', e.textContent.trim() === icon);
+    });
+    document.getElementById('suaPcModal').classList.add('show');
+    setTimeout(() => document.getElementById('sua-pc-ten').focus(), 100);
+}
+
+function closeSuaPC() {
+    document.getElementById('suaPcModal').classList.remove('show');
+}
+
+function selectSuaEmoji(el) {
+    document.querySelectorAll('#suaEmojiGrid .emoji-opt').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedSuaEmoji = el.textContent.trim();
+    document.getElementById('sua-pc-icon').value = selectedSuaEmoji;
+}
+
+function submitSuaPC() {
+    const id   = document.getElementById('sua-pc-id').value;
+    const ten  = document.getElementById('sua-pc-ten').value.trim();
+    const icon = document.getElementById('sua-pc-icon').value.trim() || selectedSuaEmoji || '🍽️';
+    if (!ten) { showToast('error', 'Vui lòng nhập tên phong cách!'); return; }
+
+    const btn = document.getElementById('btnSuaPC');
+    btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang lưu…';
+
+    const form = new FormData();
+    form.append('action', 'thucdon-sua-pc');
+    form.append('id',     id);
+    form.append('ten',    ten);
+    form.append('icon',   icon);
+
+    fetch(CTX + '/admin', { method: 'POST', body: form })
+        .then(r => r.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> Lưu thay đổi';
+            if (data.success) {
+                showToast('success', data.message);
+                closeSuaPC();
+                // Cập nhật UI ngay không cần reload
+                const idNum = parseInt(id);
+                const iconEl = document.getElementById('pc-icon-' + idNum);
+                const tenEl  = document.getElementById('pc-ten-'  + idNum);
+                if (iconEl) iconEl.textContent = data.icon;
+                if (tenEl)  tenEl.textContent  = data.ten;
+                // Cập nhật PC_LABEL
+                PC_LABEL[Object.keys(PC_LABEL).find(k => {
+                    const btn = document.getElementById('pc-btn-' + idNum);
+                    return btn && btn.href && btn.href.includes('phongCach=');
+                })] = data.icon + ' ' + data.ten;
+            } else {
+                showToast('error', data.message);
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> Lưu thay đổi';
+            showToast('error', 'Lỗi kết nối!');
+        });
+}
+
+// ══════════════════════════════════════
+//  ẨN / HIỆN PHONG CÁCH
+// ══════════════════════════════════════
+function anPhongCach(event, id, ten, trangThai) {
+    event.preventDefault(); event.stopPropagation();
+    closePcMenu();
+    const label = trangThai === 0 ? 'Ẩn' : 'Hiện lại';
+    const msg   = trangThai === 0
+        ? 'Ẩn phong cách "' + ten + '"? Khách hàng sẽ không thấy thực đơn này nữa.'
+        : 'Hiện lại phong cách "' + ten + '"?';
+    if (!confirm(msg)) return;
+    location.href = CTX + '/admin?action=thucdon-an-pc&id=' + id + '&tt=' + trangThai;
+}
+
+// ══════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════
+function showToast(type, msg) {
+    const colors = {
+        success: { bg: '#f0fdf4', border: '#bbf7d0', color: '#166534', icon: 'check-circle-fill' },
+        error:   { bg: '#fef2f2', border: '#fecaca', color: '#991b1b', icon: 'x-circle-fill' },
+        info:    { bg: '#eff6ff', border: '#bfdbfe', color: '#1e40af', icon: 'info-circle-fill' },
+    };
+    const c = colors[type] || colors.info;
+    const t = document.createElement('div');
+    t.style.cssText = `position:fixed;top:20px;right:20px;z-index:99999;min-width:280px;max-width:360px;
+        padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;
+        background:${c.bg};border:1px solid ${c.border};color:${c.color};
+        box-shadow:0 4px 20px rgba(0,0,0,0.12);display:flex;align-items:center;gap:8px;`;
+    t.innerHTML = '<i class="bi bi-' + c.icon + '"></i> ' + msg;
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity .3s'; }, 2200);
+    setTimeout(() => t.remove(), 2500);
+}
+
+// Keyboard: Esc đóng modal
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeAddPC(); closeSuaPC(); closeWarning(); closePcMenu(); }
+    if (e.key === 'Enter' && document.getElementById('addPcModal').classList.contains('show')) submitAddPC();
+    if (e.key === 'Enter' && document.getElementById('suaPcModal').classList.contains('show')) submitSuaPC();
+});
+</script>
+    </th:block>
+</body>
+</html>

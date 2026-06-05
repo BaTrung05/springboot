@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/backend :: layout('Món ăn', 'monan', ~{::content})}">
+<head></head>
+<body>
+<th:block th:fragment="content">
+
+<div th:if="${msg != null}" class="sv-toast sv-toast-success">
+    <i class="bi bi-check-circle-fill"></i>
+    <span th:text="${msg}"></span>
+</div>
+<div th:if="${error != null}" class="sv-toast sv-toast-error">
+    <i class="bi bi-x-circle-fill"></i>
+    <span th:text="${error}"></span>
+</div>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+.mv { font-family: 'Nunito', sans-serif; }
+
+/* Toast */
+.sv-toast { display: flex; align-items: center; gap: 10px; padding: 13px 18px; border-radius: 14px; font-size: 15px; font-weight: 700; margin-bottom: 18px; font-family: 'Nunito', sans-serif; }
+.sv-toast-success { background: #f0fdf4; color: #166534; border: 1.5px solid #bbf7d0; }
+.sv-toast-error   { background: #fff5f2; color: #c0321a; border: 1.5px solid #fecdbb; }
+
+/* Page header */
+.mv-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.mv-title { display: flex; align-items: center; gap: 10px; }
+.mv-title h2 { font-size: 26px; font-weight: 800; color: #c0321a; margin: 0; display: flex; align-items: center; gap: 10px; }
+.mv-title .cnt { font-size: 14px; font-weight: 700; color: #e07060; background: #fff5f2; padding: 4px 14px; border-radius: 999px; border: 1.5px solid #fecdbb; }
+.mv-btn-add { background: #ff5c35; color: #fff; border: none; border-radius: 14px; padding: 13px 26px; font-size: 16px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-family: 'Nunito', sans-serif; text-decoration: none; transition: background .15s; white-space: nowrap; }
+.mv-btn-add:hover { background: #e04a26; color: #fff; }
+
+/* Stats */
+.mv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+.sv-stat { background: #fff; border: 1.5px solid #fecdbb; border-radius: 18px; padding: 20px 24px; display: flex; align-items: center; gap: 16px; }
+.sv-stat-ico { width: 52px; height: 52px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.sv-stat-lbl { font-size: 13px; font-weight: 700; color: #e07060; text-transform: uppercase; letter-spacing: .5px; }
+.sv-stat-val { font-size: 30px; font-weight: 800; color: #b5320a; line-height: 1.1; }
+
+/* Toolbar */
+.mv-toolbar { background: #fff; border: 1.5px solid #fde8d8; border-radius: 16px; padding: 14px 18px; display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.mv-search { position: relative; flex: 1; min-width: 200px; }
+.mv-search i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #e07060; font-size: 15px; pointer-events: none; }
+.mv-search input { width: 100%; padding: 11px 14px 11px 42px; border: 1.5px solid #fde8d8; border-radius: 12px; font-size: 15px; color: #7c2d12; background: #fff9f7; outline: none; font-family: 'Nunito', sans-serif; font-weight: 600; box-sizing: border-box; }
+.mv-search input:focus { border-color: #ff5c35; background: #fff; }
+.mv-sel { padding: 11px 16px; border: 1.5px solid #fde8d8; border-radius: 12px; font-size: 14px; color: #7c2d12; background: #fff9f7; cursor: pointer; outline: none; min-width: 160px; font-family: 'Nunito', sans-serif; font-weight: 700; }
+.mv-sel:focus { border-color: #ff5c35; }
+
+/* Table */
+.mv-table-wrap { background: #fff; border: 1.5px solid #fde8d8; border-radius: 20px; overflow: hidden; }
+.mv-table { width: 100%; border-collapse: collapse; }
+.mv-table thead tr { background: #fff8f5; border-bottom: 2px solid #fde8d8; }
+.mv-table thead th { padding: 14px 16px; font-size: 13px; font-weight: 800; color: #e07060; text-transform: uppercase; letter-spacing: .6px; white-space: nowrap; }
+.mv-table tbody tr { border-bottom: 1px solid #fff5f2; transition: background .15s; }
+.mv-table tbody tr:last-child { border-bottom: none; }
+.mv-table tbody tr:hover { background: #fff8f5; }
+.mv-table td { padding: 15px 16px; vertical-align: middle; font-size: 15px; }
+
+/* Food image */
+.food-thumb { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; border: 2px solid #fde8d8; }
+.food-placeholder { width: 60px; height: 60px; border-radius: 12px; background: #fff5f2; display: flex; align-items: center; justify-content: center; color: #fecdbb; font-size: 24px; border: 2px solid #fde8d8; }
+
+/* Name */
+.mon-name { font-weight: 800; color: #7c2d12; font-size: 16px; }
+.mon-id   { font-size: 12px; color: #fca07a; margin-top: 3px; font-weight: 700; }
+
+/* Price */
+.price-cell { color: #ff5c35; font-weight: 800; white-space: nowrap; font-size: 17px; }
+
+/* Desc */
+.desc-cell { max-width: 200px; font-size: 14px; color: #c07060; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; font-weight: 600; }
+
+/* Badges */
+.sv-badge    { display: inline-flex; align-items: center; gap: 4px; padding: 5px 13px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.b-khaivi    { background: #fff4ed; color: #c2410c; }
+.b-monchinh  { background: #fff0fb; color: #9d174d; }
+.b-douong    { background: #fff0e8; color: #b5320a; }
+.b-trangmiem { background: #fef0ff; color: #7e22ce; }
+.b-salad     { background: #f0fdf4; color: #166534; }
+.b-moncay    { background: #fff1f2; color: #be123c; }
+.b-other     { background: #fff5f2; color: #7c2d12; }
+.b-active    { background: #fde8f5; color: #9c1a5e; }
+.b-inactive  { background: #fde8e8; color: #b91c1c; }
+
+/* Action buttons */
+.act-wrap { display: flex; gap: 7px; justify-content: center; }
+.act-btn  { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; text-decoration: none; transition: all .15s; border: none; cursor: pointer; }
+.act-edit { background: #fff5f2; color: #c2410c; }
+.act-edit:hover { background: #ff5c35; color: #fff; }
+.act-del  { background: #fff1f2; color: #be123c; }
+.act-del:hover { background: #be123c; color: #fff; }
+
+/* Num cell */
+.num-cell { color: #fca07a; font-size: 15px; font-weight: 700; }
+
+/* Empty / no-result */
+.empty-st { text-align: center; padding: 60px 20px; color: #fca07a; font-family: 'Nunito', sans-serif; }
+.empty-st i { font-size: 48px; display: block; margin-bottom: 12px; }
+.empty-st p { font-size: 16px; font-weight: 700; }
+.no-res-row td { text-align: center; padding: 40px; color: #fca07a; font-size: 16px; font-weight: 700; }
+</style>
+
+<div class="mv">
+
+<!-- Page header -->
+<div class="mv-head">
+    <div class="mv-title">
+        <h2>
+            <i class="bi bi-egg-fried" style="color:#ff5c35;"></i>
+            Món ăn
+        </h2>
+        <span class="cnt" th:text="'(' + ${#lists.size(danhSach)} + ' món)'"></span>
+    </div>
+    <a th:href="${isNhanVien} ? @{/nv(action='monan-them')} : @{/admin(action='monan-them')}"
+       class="mv-btn-add">
+        <i class="bi bi-plus-lg"></i> Thêm món mới
+    </a>
+</div>
+
+<!-- Stats -->
+<div class="mv-stats">
+    <div class="sv-stat">
+        <div class="sv-stat-ico" style="background:#fff4ed;">🍽️</div>
+        <div>
+            <div class="sv-stat-lbl">Tổng món</div>
+            <div class="sv-stat-val" th:text="${#lists.size(danhSach)}">0</div>
+        </div>
+    </div>
+    <div class="sv-stat">
+        <div class="sv-stat-ico" style="background:#fde8f5;">✅</div>
+        <div>
+            <div class="sv-stat-lbl">Còn bán</div>
+            <div class="sv-stat-val" style="color:#9c1a5e;"
+                 th:text="${#lists.size(danhSach.?[active == true])}">0</div>
+        </div>
+    </div>
+    <div class="sv-stat">
+        <div class="sv-stat-ico" style="background:#fde8e8;">🚫</div>
+        <div>
+            <div class="sv-stat-lbl">Ngưng bán</div>
+            <div class="sv-stat-val" style="color:#b91c1c;"
+                 th:text="${#lists.size(danhSach.?[active == false])}">0</div>
+        </div>
+    </div>
+</div>
+
+<!-- Toolbar -->
+<div class="mv-toolbar">
+    <div class="mv-search">
+        <i class="bi bi-search"></i>
+        <input type="text" id="searchInput" placeholder="Tìm tên món ăn..." oninput="filterTable()">
+    </div>
+    <select class="mv-sel" id="filterLoai" onchange="filterTable()">
+        <option value="">Tất cả loại</option>
+        <option value="Khai vị">Khai vị</option>
+        <option value="Món chính">Món chính</option>
+        <option value="Đồ uống">Đồ uống</option>
+        <option value="Tráng miệng">Tráng miệng</option>
+        <option value="Salad &amp; Súp">Salad &amp; Súp</option>
+        <option value="Món cay">Món cay</option>
+    </select>
+    <select class="mv-sel" id="filterTT" onchange="filterTable()">
+        <option value="">Tất cả trạng thái</option>
+        <option value="Còn bán">Còn bán</option>
+        <option value="Ngưng bán">Ngưng bán</option>
+    </select>
+</div>
+
+<!-- Table -->
+<div class="mv-table-wrap">
+    <div th:if="${#lists.isEmpty(danhSach)}" class="empty-st">
+        <i class="bi bi-inbox"></i>
+        <p>Chưa có món ăn nào trong hệ thống.</p>
+    </div>
+
+    <table class="mv-table" id="monAnTable" th:unless="${#lists.isEmpty(danhSach)}">
+        <thead>
+            <tr>
+                <th style="width:44px">#</th>
+                <th style="width:76px">Ảnh</th>
+                <th>Tên món</th>
+                <th style="width:130px">Loại</th>
+                <th style="width:120px">Giá</th>
+                <th>Mô tả</th>
+                <th style="width:125px">Trạng thái</th>
+                <th style="width:100px;text-align:center">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="m, st : ${danhSach}" class="mon-row">
+
+                <td class="num-cell" th:text="${st.count}">1</td>
+
+                <td>
+                    <img th:if="${m.hinhAnh != null and !#strings.isEmpty(m.hinhAnh)}"
+                         th:src="${m.hinhAnh}"
+                         onerror="this.onerror=null;this.src='https://placehold.co/60x60/fde8d8/c2410c?text=?'"
+                         th:alt="${m.tenMon}" class="food-thumb">
+                    <div th:unless="${m.hinhAnh != null and !#strings.isEmpty(m.hinhAnh)}"
+                         class="food-placeholder">
+                        <i class="bi bi-image"></i>
+                    </div>
+                </td>
+
+                <td>
+                    <div class="mon-name" th:text="${m.tenMon}">Tên món</div>
+                    <div class="mon-id" th:text="'#' + ${m.monAnId}"></div>
+                </td>
+
+                <td class="cell-loai">
+                    <span th:if="${m.loaiMonId == 1}" class="sv-badge b-khaivi">Khai vị</span>
+                    <span th:if="${m.loaiMonId == 2}" class="sv-badge b-monchinh">Món chính</span>
+                    <span th:if="${m.loaiMonId == 3}" class="sv-badge b-douong">Đồ uống</span>
+                    <span th:if="${m.loaiMonId == 4}" class="sv-badge b-trangmiem">Tráng miệng</span>
+                    <span th:if="${m.loaiMonId == 5}" class="sv-badge b-salad">Salad &amp; Súp</span>
+                    <span th:if="${m.loaiMonId == 6}" class="sv-badge b-moncay">Món cay</span>
+                    <span th:if="${m.loaiMonId > 6 or m.loaiMonId < 1}"
+                          class="sv-badge b-other" th:text="${m.tenLoaiMon}">Khác</span>
+                </td>
+
+                <td class="price-cell">
+                    <span th:text="${#numbers.formatDecimal(m.donGia, 0, 'COMMA', 0, 'POINT')}">0</span>đ
+                </td>
+
+                <td>
+                    <div class="desc-cell"
+                         th:text="${m.moTa != null and !#strings.isEmpty(m.moTa)} ? ${m.moTa} : '—'">
+                    </div>
+                </td>
+
+                <td class="cell-tt">
+                    <span th:if="${m.active}" class="sv-badge b-active">
+                        <i class="bi bi-check-circle-fill"></i> Còn bán
+                    </span>
+                    <span th:unless="${m.active}" class="sv-badge b-inactive">
+                        <i class="bi bi-x-circle-fill"></i> Ngưng bán
+                    </span>
+                </td>
+
+                <td>
+                    <div class="act-wrap">
+                        <a th:href="${isNhanVien} ? @{/nv(action='monan-sua', id=${m.monAnId})} : @{/admin(action='monan-sua', id=${m.monAnId})}"
+                           class="act-btn act-edit" title="Sửa món">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <a th:href="${isNhanVien} ? @{/nv(action='monan-xoa', id=${m.monAnId})} : @{/admin(action='monan-xoa', id=${m.monAnId})}"
+                           th:attr="onclick='return confirm(\'Xóa món «' + ${m.tenMon} + '»?\')'"
+                           class="act-btn act-del" title="Xóa món">
+                            <i class="bi bi-trash3"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+
+            <tr class="no-res-row" id="noResult" style="display:none">
+                <td colspan="8">
+                    <i class="bi bi-search" style="font-size:28px;display:block;margin-bottom:8px;color:#fecdbb;"></i>
+                    Không tìm thấy món ăn phù hợp
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</div><!-- /.mv -->
+
+<script>
+function filterTable() {
+    const q    = document.getElementById('searchInput').value.toLowerCase().trim();
+    const loai = document.getElementById('filterLoai').value.toLowerCase();
+    const tt   = document.getElementById('filterTT').value.toLowerCase();
+    const rows = document.querySelectorAll('.mon-row');
+    let visible = 0;
+    rows.forEach(row => {
+        const name  = row.querySelector('.mon-name')?.textContent.toLowerCase() || '';
+        const desc  = row.querySelector('.desc-cell')?.textContent.toLowerCase() || '';
+        const loaiT = row.querySelector('.cell-loai')?.textContent.toLowerCase() || '';
+        const ttT   = row.querySelector('.cell-tt')?.textContent.toLowerCase() || '';
+        const ok = (!q || name.includes(q) || desc.includes(q))
+                && (!loai || loaiT.includes(loai))
+                && (!tt   || ttT.includes(tt));
+        row.style.display = ok ? '' : 'none';
+        if (ok) visible++;
+    });
+    const nr = document.getElementById('noResult');
+    if (nr) nr.style.display = visible === 0 ? '' : 'none';
+}
+document.querySelectorAll('.sv-toast').forEach(el => {
+    setTimeout(() => {
+        el.style.transition = 'opacity .4s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 400);
+    }, 4000);
+});
+</script>
+
+</th:block>
+</body>
+</html>

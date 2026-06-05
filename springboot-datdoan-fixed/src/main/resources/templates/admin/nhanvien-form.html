@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/backend :: layout(
+          ${nv != null ? 'Chỉnh sửa Nhân viên' : 'Thêm Nhân viên'},
+          'nhanvien',
+          ~{::main-content}
+      )}">
+<body>
+<th:block th:fragment="main-content">
+
+<!-- Header -->
+<div class="f-header">
+    <div class="f-header-left">
+        <div class="f-icon-wrap">
+            <i class="bi bi-person-fill" th:if="${nv != null}"></i>
+            <i class="bi bi-person-plus-fill" th:unless="${nv != null}"></i>
+        </div>
+        <div>
+            <h2 class="f-title">
+                <span th:if="${nv != null}">Chỉnh sửa nhân viên</span>
+                <span th:unless="${nv != null}">Thêm nhân viên mới</span>
+            </h2>
+            <p class="f-sub">Thiết lập thông tin và quyền truy cập</p>
+        </div>
+    </div>
+    <a th:href="@{/admin(action='nhanvien')}" class="f-btn-back">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+</div>
+
+<!-- Grid layout -->
+<div class="f-grid">
+
+    <!-- Thông tin tài khoản -->
+    <div class="f-card">
+        <div class="f-card-head">
+            <div class="f-card-icon ci-peach"><i class="bi bi-person-fill"></i></div>
+            <h3>Thông tin tài khoản</h3>
+        </div>
+
+        <form th:action="${nv != null} ? @{/admin(action='nhanvien-sua')} : @{/admin(action='nhanvien-them')}"
+              method="post" id="mainForm">
+            <input th:if="${nv != null}" type="hidden" name="id" th:value="${nv.id}">
+
+            <div class="fg">
+                <label class="flbl">Họ và tên <span class="req">*</span></label>
+                <div class="fi-wrap">
+                    <i class="bi bi-person fi-ico"></i>
+                    <input type="text" name="hoTen" class="fi"
+                           placeholder="Nguyễn Văn A"
+                           th:value="${nv?.hoTen}" required>
+                </div>
+            </div>
+
+            <div class="fg">
+                <label class="flbl">Email đăng nhập <span class="req">*</span></label>
+                <div class="fi-wrap">
+                    <i class="bi bi-envelope fi-ico"></i>
+                    <input type="email" name="email" class="fi"
+                           placeholder="nhanvien@savora.vn"
+                           th:value="${nv?.email}" required>
+                </div>
+            </div>
+
+            <div class="fg" th:unless="${nv != null}">
+                <label class="flbl">Mật khẩu <span class="req">*</span></label>
+                <div class="fi-wrap">
+                    <i class="bi bi-lock fi-ico"></i>
+                    <input type="password" name="matKhau" id="pwInput" class="fi"
+                           placeholder="Tối thiểu 6 ký tự" minlength="6"
+                           th:required="${nv == null}" style="padding-right:42px;">
+                    <button type="button" onclick="togglePw()" class="pw-eye">
+                        <i class="bi bi-eye-fill" id="eyeIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="fg" th:if="${nv != null}">
+                <label class="flbl">Trạng thái</label>
+                <div class="fi-wrap">
+                    <i class="bi bi-circle-fill fi-ico" style="font-size:9px;"></i>
+                    <select name="trangThai" class="fi">
+                        <option value="1" th:selected="${nv.trangThai == 1}">Hoạt động</option>
+                        <option value="0" th:selected="${nv.trangThai == 0}">Khoá</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="hiddenQuyenContainer"></div>
+
+            <button type="submit" class="f-btn-submit">
+                <i class="bi bi-check-circle-fill"></i>
+                <span th:text="${nv != null} ? 'Lưu thay đổi' : 'Tạo tài khoản'"></span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Phân quyền -->
+    <div class="f-card">
+        <div class="f-card-head">
+            <div class="f-card-icon ci-pink"><i class="bi bi-shield-fill-check"></i></div>
+            <h3>Phân quyền truy cập</h3>
+            <div class="quyen-actions">
+                <button type="button" onclick="selectAll(true)" class="q-btn">Tất cả</button>
+                <button type="button" onclick="selectAll(false)" class="q-btn">Bỏ hết</button>
+            </div>
+        </div>
+
+        <div class="quyen-grid">
+            <th:block th:each="page : ${allPages}">
+                <label class="quyen-item"
+                       th:classappend="${nv != null and nv.danhSachQuyen.contains(page)} ? 'checked' : ''">
+                    <input type="checkbox" class="quyen-cb"
+                           th:value="${page}"
+                           th:checked="${nv != null and nv.danhSachQuyen.contains(page)}"
+                           onchange="syncQuyen(this)">
+                    <div class="quyen-icon">
+                        <i class="bi"></i>
+                    </div>
+                    <div class="quyen-info">
+                        <span class="quyen-name"></span>
+                        <span class="quyen-desc"></span>
+                    </div>
+                    <i class="bi bi-check-circle-fill quyen-check-icon"></i>
+                </label>
+            </th:block>
+        </div>
+
+        <p class="quyen-note">
+            <i class="bi bi-info-circle"></i>
+            Dashboard và quản lý nhân viên chỉ dành cho Admin.
+        </p>
+    </div>
+</div>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --ff: 'Plus Jakarta Sans', sans-serif;
+    --peach-50:  #fff7f3;
+    --peach-100: #ffe8db;
+    --peach-200: #ffd0b8;
+    --peach-400: #f4956a;
+    --peach-600: #c9622e;
+    --pink-50:   #fff3f6;
+    --pink-100:  #ffdce6;
+    --pink-200:  #ffbcd0;
+    --pink-400:  #f0789a;
+    --pink-600:  #b84d70;
+    --warm-50:   #faf8f6;
+    --warm-100:  #f2ede9;
+    --warm-200:  #e5ddd7;
+    --warm-400:  #a8978d;
+    --warm-600:  #6b5c54;
+    --warm-900:  #2d1f1a;
+    --radius:    13px;
+    --radius-sm: 9px;
+}
+* { box-sizing: border-box; }
+
+/* Header */
+.f-header {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 24px;
+    font-family: var(--ff);
+}
+.f-header-left { display: flex; align-items: center; gap: 13px; }
+.f-icon-wrap {
+    width: 46px; height: 46px; border-radius: var(--radius);
+    background: var(--peach-100); color: var(--peach-600);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+}
+.f-title {
+    font-family: var(--ff); font-size: 21px; font-weight: 700;
+    color: var(--warm-900); margin: 0; line-height: 1.2;
+}
+.f-sub { font-family: var(--ff); font-size: 13px; color: var(--warm-400); margin: 2px 0 0; }
+
+.f-btn-back {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    background: var(--warm-100); color: var(--warm-600);
+    font-family: var(--ff); font-size: 14px; font-weight: 600;
+    border: 1px solid var(--warm-200); text-decoration: none;
+    transition: background .13s;
+}
+.f-btn-back:hover { background: var(--warm-200); }
+
+/* Grid */
+.f-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 20px; align-items: start;
+}
+
+/* Card */
+.f-card {
+    background: #fff;
+    border: 1px solid var(--warm-200);
+    border-radius: var(--radius);
+    padding: 26px;
+    box-shadow: 0 1px 4px rgba(180,100,60,.07);
+    font-family: var(--ff);
+}
+.f-card-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--warm-100);
+}
+.f-card-head h3 {
+    font-size: 15px; font-weight: 700; color: var(--warm-900);
+    margin: 0; flex: 1;
+}
+.f-card-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+}
+.ci-peach { background: var(--peach-100); color: var(--peach-600); }
+.ci-pink  { background: var(--pink-100);  color: var(--pink-600); }
+
+/* Form fields */
+.fg { margin-bottom: 18px; }
+.flbl {
+    display: block; font-size: 13px; font-weight: 600;
+    color: var(--warm-600); margin-bottom: 7px;
+}
+.req { color: var(--pink-400); margin-left: 2px; }
+.fi-wrap { position: relative; }
+.fi-ico {
+    position: absolute; left: 13px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--warm-400); font-size: 15px; pointer-events: none;
+}
+.fi {
+    width: 100%; padding: 10px 14px 10px 38px;
+    border: 1.5px solid var(--warm-200); border-radius: var(--radius-sm);
+    font-size: 14px; color: var(--warm-900); background: var(--warm-50);
+    font-family: var(--ff); transition: border-color .15s, background .15s;
+    appearance: none;
+}
+.fi:focus {
+    outline: none; border-color: var(--peach-400);
+    background: #fff; box-shadow: 0 0 0 3px var(--peach-100);
+}
+.pw-eye {
+    position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: var(--warm-400); font-size: 15px; padding: 4px;
+    transition: color .13s;
+}
+.pw-eye:hover { color: var(--peach-600); }
+
+.f-btn-submit {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 12px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--peach-400) 0%, var(--pink-400) 100%);
+    color: #fff; font-family: var(--ff); font-size: 15px; font-weight: 700;
+    border: none; cursor: pointer; margin-top: 6px;
+    box-shadow: 0 3px 10px rgba(244,149,106,.25);
+    transition: opacity .15s, transform .12s;
+}
+.f-btn-submit:hover { opacity: .9; transform: translateY(-1px); }
+
+/* Quyen actions */
+.quyen-actions { display: flex; gap: 6px; margin-left: auto; }
+.q-btn {
+    padding: 5px 12px; border-radius: 7px;
+    background: var(--warm-100); color: var(--warm-600);
+    border: 1px solid var(--warm-200); font-family: var(--ff);
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: .13s;
+}
+.q-btn:hover { background: var(--warm-200); }
+
+/* Quyen grid */
+.quyen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+.quyen-item {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid var(--warm-200);
+    border-radius: 10px; padding: 11px 12px;
+    cursor: pointer; transition: all .15s;
+    position: relative; user-select: none;
+    background: var(--warm-50);
+}
+.quyen-item:hover { border-color: var(--peach-200); background: var(--peach-50); }
+.quyen-item.checked {
+    border-color: var(--peach-400);
+    background: linear-gradient(135deg, var(--peach-50), var(--pink-50));
+}
+.quyen-item input[type=checkbox] { display: none; }
+
+.quyen-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--warm-100); color: var(--warm-400);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0; transition: .15s;
+}
+.quyen-item.checked .quyen-icon {
+    background: var(--peach-100); color: var(--peach-600);
+}
+
+.quyen-info { flex: 1; min-width: 0; }
+.quyen-name {
+    font-size: 13px; font-weight: 600; display: block;
+    color: var(--warm-900); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+}
+.quyen-desc {
+    font-size: 11px; color: var(--warm-400); display: block;
+    margin-top: 1px; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.quyen-check-icon {
+    position: absolute; top: 7px; right: 8px;
+    color: var(--peach-400); font-size: 13px;
+    opacity: 0; transition: opacity .15s;
+}
+.quyen-item.checked .quyen-check-icon { opacity: 1; }
+
+.quyen-note {
+    font-size: 12px; color: var(--warm-400);
+    margin-top: 16px; display: flex; align-items: center; gap: 5px;
+}
+
+@media (max-width: 800px) {
+    .f-grid { grid-template-columns: 1fr; }
+    .quyen-grid { grid-template-columns: 1fr 1fr; }
+    .f-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+}
+@media (max-width: 480px) {
+    .quyen-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+const PAGE_INFO = {
+    monan:     { label:'Món ăn',      icon:'bi-egg-fried',      desc:'Xem & quản lý món' },
+    danhmuc:   { label:'Danh mục',    icon:'bi-grid-fill',      desc:'Quản lý danh mục' },
+    thucdon:   { label:'Thực đơn',    icon:'bi-journal-text',   desc:'Xây dựng thực đơn' },
+    donhang:   { label:'Đơn hàng',    icon:'bi-bag-check-fill', desc:'Xử lý đơn hàng' },
+    danhgia:   { label:'Đánh giá',    icon:'bi-star-fill',      desc:'Kiểm duyệt review' },
+    tinnhan:   { label:'Tin nhắn',    icon:'bi-chat-dots-fill', desc:'Hỗ trợ khách hàng' },
+    khieunai:  { label:'Khiếu nại',   icon:'bi-megaphone-fill', desc:'Xử lý khiếu nại' },
+    khuyenmai: { label:'Khuyến mãi',  icon:'bi-tag-fill',       desc:'Quản lý voucher' },
+    khachhang: { label:'Khách hàng',  icon:'bi-people-fill',    desc:'Xem thông tin KH' },
+    hangtv:    { label:'Hạng TV',     icon:'bi-gem',            desc:'Hạng thành viên' },
+};
+
+document.querySelectorAll('.quyen-item').forEach(item => {
+    const cb = item.querySelector('.quyen-cb');
+    const key = cb?.value;
+    if (!key || !PAGE_INFO[key]) return;
+    const info = PAGE_INFO[key];
+    const iconEl = item.querySelector('.quyen-icon i');
+    if (iconEl) iconEl.className = 'bi ' + info.icon;
+    const nameEl = item.querySelector('.quyen-name');
+    if (nameEl) nameEl.textContent = info.label;
+    const descEl = item.querySelector('.quyen-desc');
+    if (descEl) descEl.textContent = info.desc;
+});
+
+function syncQuyen(cb) {
+    cb.closest('.quyen-item').classList.toggle('checked', cb.checked);
+    updateHiddenInputs();
+}
+
+function updateHiddenInputs() {
+    const container = document.getElementById('hiddenQuyenContainer');
+    container.innerHTML = '';
+    document.querySelectorAll('.quyen-cb:checked').forEach(cb => {
+        const inp = document.createElement('input');
+        inp.type = 'hidden'; inp.name = 'quyen'; inp.value = cb.value;
+        container.appendChild(inp);
+    });
+}
+
+function selectAll(val) {
+    document.querySelectorAll('.quyen-cb').forEach(cb => {
+        cb.checked = val;
+        cb.closest('.quyen-item').classList.toggle('checked', val);
+    });
+    updateHiddenInputs();
+}
+
+function togglePw() {
+    const inp = document.getElementById('pwInput');
+    const icon = document.getElementById('eyeIcon');
+    if (inp.type === 'password') {
+        inp.type = 'text'; icon.className = 'bi bi-eye-slash-fill';
+    } else {
+        inp.type = 'password'; icon.className = 'bi bi-eye-fill';
+    }
+}
+
+updateHiddenInputs();
+</script>
+
+</th:block>
+</body>
+</html>

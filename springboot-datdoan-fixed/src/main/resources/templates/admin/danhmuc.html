@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Danh mục','danhmuc',~{::content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+    --or1:#ff6b00;--or2:#f97316;--or3:#fb923c;--or4:#fdba74;--or5:#fff7ed;
+    --or-glow:rgba(249,115,22,.22);
+    --s0:#ffffff;--s1:#fafaf9;--s2:#f5f5f4;--s3:#e7e5e4;
+    --t1:#1c1917;--t2:#57534e;--t3:#a8a29e;
+    --ok:#16a34a;--ok-s:#f0fdf4;--ok-b:#bbf7d0;
+    --ng:#dc2626;--ng-s:#fef2f2;--ng-b:#fecaca;
+    --in:#2563eb;--in-s:#eff6ff;
+    --r4:4px;--r8:8px;--r12:12px;--r16:16px;--r20:20px;--r24:24px;
+    --sh0:0 1px 2px rgba(0,0,0,.05);
+    --sh1:0 2px 8px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);
+    --sh2:0 8px 24px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);
+    --sh3:0 20px 60px rgba(0,0,0,.12),0 4px 16px rgba(0,0,0,.06);
+    --shor:0 6px 24px var(--or-glow),0 2px 8px rgba(249,115,22,.14);
+    --f:'Sora',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+.dm-wrap*{box-sizing:border-box}
+.dm-wrap,.dm-wrap input,.dm-wrap textarea,.dm-wrap select,.dm-wrap button{font-family:var(--f)}
+.dm-wrap{padding:0 0 48px}
+
+/* PAGE HEADER */
+.dm-page-head{
+    margin-bottom:28px;
+    background:linear-gradient(118deg,#ff6b00 0%,#f97316 38%,#fb923c 70%,#fcd34d 100%);
+    border-radius:var(--r20);padding:28px 32px;
+    position:relative;overflow:hidden;box-shadow:var(--shor);
+}
+.dm-page-head::before{
+    content:'';position:absolute;top:-80px;right:-60px;
+    width:260px;height:260px;border-radius:50%;
+    background:rgba(255,255,255,.08);pointer-events:none
+}
+.dm-page-head::after{
+    content:'';position:absolute;bottom:-60px;left:20%;
+    width:200px;height:200px;border-radius:50%;
+    background:rgba(255,255,255,.05);pointer-events:none
+}
+.dm-page-head-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+.dm-page-head-left{display:flex;align-items:center;gap:16px}
+.dm-head-icon{
+    width:52px;height:52px;border-radius:var(--r16);flex-shrink:0;
+    background:rgba(255,255,255,.2);
+    border:1.5px solid rgba(255,255,255,.3);
+    display:flex;align-items:center;justify-content:center;font-size:24px
+}
+.dm-crumb{display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,.65);margin-bottom:5px}
+.dm-crumb a{color:rgba(255,255,255,.65);text-decoration:none;transition:color .15s}
+.dm-crumb a:hover{color:#fff}
+.dm-crumb-sep{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.4)}
+.dm-page-title{font-size:21px;font-weight:800;color:#fff;letter-spacing:-.03em;margin:0;line-height:1.15}
+.dm-page-sub{font-size:12.5px;color:rgba(255,255,255,.68);margin-top:3px;font-weight:500}
+.dm-btn-add{
+    display:inline-flex;align-items:center;gap:8px;
+    height:40px;padding:0 20px;
+    background:rgba(255,255,255,.22);backdrop-filter:blur(10px);
+    border:1.5px solid rgba(255,255,255,.35);
+    border-radius:var(--r8);color:#fff;font-size:13.5px;font-weight:700;
+    cursor:pointer;text-decoration:none;white-space:nowrap;
+    transition:all .2s;letter-spacing:.01em
+}
+.dm-btn-add:hover{background:rgba(255,255,255,.32);border-color:rgba(255,255,255,.55);transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.15)}
+
+/* STATS */
+.dm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.dm-stat{
+    background:var(--s0);border:1px solid var(--s3);border-radius:var(--r16);
+    padding:18px 20px;box-shadow:var(--sh1);display:flex;align-items:center;gap:14px;
+    position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s
+}
+.dm-stat:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.dm-stat-ico{
+    width:42px;height:42px;border-radius:var(--r12);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+    background:var(--or5);border:1.5px solid var(--or4)
+}
+.dm-stat-v{font-size:22px;font-weight:800;color:var(--or2);font-family:var(--fm);line-height:1}
+.dm-stat-l{font-size:11.5px;color:var(--t3);font-weight:500;margin-top:2px}
+.dm-stat::after{content:'';position:absolute;left:0;top:0;width:3px;height:100%;background:linear-gradient(180deg,var(--or1),var(--or3));border-radius:2px}
+
+/* TOOLBAR */
+.dm-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.dm-srchwrap{
+    display:flex;align-items:center;gap:9px;
+    background:var(--s0);border:1.5px solid var(--s3);border-radius:var(--r8);
+    padding:0 14px;min-width:280px;transition:border-color .15s,box-shadow .15s
+}
+.dm-srchwrap:focus-within{border-color:var(--or2);box-shadow:0 0 0 3px var(--or-glow)}
+.dm-srchwrap i{color:var(--t3);font-size:14px;flex-shrink:0}
+.dm-srchwrap input{border:none;outline:none;background:transparent;font-size:14px;color:var(--t1);padding:10px 0;flex:1;font-family:var(--f)}
+.dm-srchwrap input::placeholder{color:var(--t3)}
+.dm-gbtn{
+    display:inline-flex;align-items:center;gap:6px;
+    height:40px;padding:0 16px;background:var(--s0);
+    border:1.5px solid var(--s3);border-radius:var(--r8);
+    font-size:13.5px;font-weight:600;color:var(--t2);cursor:pointer;
+    text-decoration:none;transition:all .15s;white-space:nowrap
+}
+.dm-gbtn:hover{border-color:var(--or2);color:var(--or1);background:var(--or5)}
+.dm-gbtn.primary{background:var(--or2);border-color:var(--or2);color:#fff;box-shadow:var(--shor)}
+.dm-gbtn.primary:hover{background:var(--or1);border-color:var(--or1)}
+
+/* CARD */
+.dm-card{background:var(--s0);border:1px solid var(--s3);border-radius:var(--r20);box-shadow:var(--sh2);overflow:hidden}
+.dm-card-top{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 22px 14px;
+    border-bottom:1px solid var(--s2);
+    background:linear-gradient(to right,var(--or5) 0%,var(--s0) 55%)
+}
+.dm-card-heading{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;color:var(--t1)}
+.dm-card-dot{width:8px;height:8px;border-radius:50%;background:var(--or2);box-shadow:0 0 0 3px var(--or-glow)}
+.dm-card-pill{
+    display:inline-flex;align-items:center;
+    padding:3px 12px;border-radius:99px;
+    background:var(--or5);border:1px solid var(--or4);
+    color:var(--or1);font-size:12px;font-weight:700
+}
+
+/* TABLE */
+.dm-twrap{overflow-x:auto}
+.dm-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.dm-tbl thead{background:var(--s1);border-bottom:1.5px solid var(--s3)}
+.dm-tbl thead th{
+    padding:12px 16px;text-align:left;
+    font-size:10.5px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--t3);white-space:nowrap
+}
+.dm-tbl thead th:first-child{padding-left:22px}
+.dm-tbl tbody tr{border-bottom:1px solid var(--s2);transition:background .1s}
+.dm-tbl tbody tr:last-child{border-bottom:none}
+.dm-tbl tbody tr:hover{background:#fff8f3}
+.dm-tbl td{padding:14px 16px;vertical-align:middle}
+.dm-tbl td:first-child{padding-left:22px}
+
+/* CAT CELL */
+.dm-ccat{display:flex;align-items:center;gap:13px}
+.dm-cimg{width:48px;height:48px;border-radius:var(--r12);object-fit:cover;border:2px solid var(--s3);flex-shrink:0;box-shadow:var(--sh0)}
+.dm-cemoji{
+    width:48px;height:48px;border-radius:var(--r12);flex-shrink:0;
+    background:linear-gradient(135deg,var(--or5),#fff);
+    border:2px solid var(--or4);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;box-shadow:0 2px 6px rgba(249,115,22,.12)
+}
+.dm-cph{
+    width:48px;height:48px;border-radius:var(--r12);flex-shrink:0;
+    background:var(--s2);border:2px dashed var(--s3);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--t3);font-size:16px
+}
+.dm-cname{font-weight:700;color:var(--t1);font-size:14px;line-height:1.3}
+.dm-cmeta{font-size:11.5px;color:var(--t3);margin-top:2px;font-family:var(--fm)}
+
+/* DESC */
+.dm-desc{color:var(--t2);max-width:230px;font-size:13px;line-height:1.55}
+
+/* COUNT */
+.dm-cnt{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dm-cnt-n{
+    font-size:16px;font-weight:800;color:var(--or1);font-family:var(--fm);
+    background:var(--or5);padding:3px 12px;border-radius:var(--r8);border:1px solid var(--or4);
+    min-width:42px;text-align:center
+}
+.dm-cnt-l{font-size:11px;color:var(--t3);font-weight:500}
+
+/* BADGES */
+.dm-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:99px;font-size:11.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.dm-badge-ok{background:var(--ok-s);color:var(--ok);border:1px solid var(--ok-b)}
+.dm-badge-ok::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--ok);flex-shrink:0;box-shadow:0 0 0 2px rgba(22,163,74,.2)}
+.dm-badge-ng{background:var(--ng-s);color:var(--ng);border:1px solid var(--ng-b)}
+.dm-badge-ng::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--ng);flex-shrink:0}
+
+/* ACTIONS */
+.dm-acts{display:flex;gap:6px;align-items:center;justify-content:center}
+.dm-act{
+    width:34px;height:34px;border-radius:var(--r8);
+    border:1.5px solid var(--s3);background:var(--s0);
+    color:var(--t2);font-size:13px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;
+    text-decoration:none;transition:all .15s
+}
+.dm-act:hover{transform:translateY(-2px);box-shadow:var(--sh1)}
+.dm-act.edit:hover{border-color:#818cf8;color:#6366f1;background:#eef2ff}
+.dm-act.tog-off{background:#fefce8;border-color:#fde047;color:#a16207}
+.dm-act.tog-on{background:var(--ok-s);border-color:var(--ok-b);color:var(--ok)}
+.dm-act.del:hover{border-color:var(--ng);color:var(--ng);background:var(--ng-s)}
+.dm-act:hover:not(.edit):not(.del):not(.tog-off):not(.tog-on){border-color:var(--or2);color:var(--or1);background:var(--or5)}
+
+/* EMPTY */
+.dm-empty{padding:72px 24px;text-align:center;color:var(--t3)}
+.dm-empty-ico{
+    width:76px;height:76px;border-radius:var(--r20);margin:0 auto 18px;
+    background:linear-gradient(135deg,var(--or5),#fff);
+    border:2px solid var(--or4);
+    display:flex;align-items:center;justify-content:center;font-size:32px;
+    box-shadow:0 4px 16px var(--or-glow)
+}
+.dm-empty h4{font-size:16px;font-weight:700;color:var(--t2);margin:0 0 6px}
+.dm-empty p{font-size:13.5px;margin:0;color:var(--t3)}
+
+/* PAGINATION */
+.dm-pag{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;border-top:1px solid var(--s2);
+    background:var(--s1);font-size:13px;gap:12px;flex-wrap:wrap
+}
+.dm-pag-info{color:var(--t3)}
+.dm-pag-info strong{color:var(--or1);font-weight:700}
+.dm-pag-btns{display:flex;gap:4px}
+.dm-pbtn{
+    min-width:34px;height:34px;border-radius:var(--r8);
+    border:1.5px solid var(--s3);background:var(--s0);
+    color:var(--t2);font-size:13px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;
+    text-decoration:none;padding:0 8px;transition:all .14s
+}
+.dm-pbtn:hover{border-color:var(--or2);color:var(--or1);background:var(--or5)}
+.dm-pbtn.active{background:linear-gradient(135deg,var(--or1),var(--or2));border-color:var(--or2);color:#fff;box-shadow:0 3px 10px var(--or-glow);font-weight:700}
+.dm-pbtn.disabled{opacity:.35;pointer-events:none}
+
+/* MODAL */
+.dm-modal-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(10,10,10,.6);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px}
+.dm-modal-overlay.open{display:flex}
+.dm-modal{background:var(--s0);border-radius:var(--r24);width:100%;max-width:550px;max-height:92vh;overflow-y:auto;box-shadow:var(--sh3);animation:modalPop .22s cubic-bezier(.34,1.45,.64,1);border:1px solid var(--s3)}
+@keyframes modalPop{from{transform:scale(.94) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.dm-modal-hd{padding:22px 24px 0;display:flex;align-items:center;justify-content:space-between}
+.dm-modal-ht{display:flex;align-items:center;gap:11px;font-size:16px;font-weight:800;color:var(--t1);margin:0;letter-spacing:-.02em}
+.dm-modal-hico{
+    width:36px;height:36px;border-radius:var(--r8);
+    background:var(--or5);border:1.5px solid var(--or4);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--or1);font-size:16px;box-shadow:0 2px 6px var(--or-glow)
+}
+.dm-modal-x{
+    width:34px;height:34px;border-radius:var(--r8);
+    border:1.5px solid var(--s3);background:var(--s0);
+    color:var(--t3);font-size:14px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:all .14s
+}
+.dm-modal-x:hover{border-color:var(--ng);color:var(--ng);background:var(--ng-s)}
+.dm-modal-bd{padding:22px 24px 24px}
+.dm-divider{height:1px;background:var(--s2);margin:16px 0}
+
+/* FORM */
+.dm-label{display:block;font-size:12.5px;font-weight:700;color:var(--t2);margin-bottom:6px;letter-spacing:.01em}
+.dm-label .req{color:var(--ng);margin-left:2px}
+.dm-input,.dm-textarea,.dm-select{
+    width:100%;padding:10px 13px;
+    border:1.5px solid var(--s3);border-radius:var(--r8);
+    font-size:13.5px;color:var(--t1);background:var(--s0);outline:none;
+    transition:border-color .15s,box-shadow .15s;font-family:var(--f)
+}
+.dm-input:focus,.dm-textarea:focus,.dm-select:focus{border-color:var(--or2);box-shadow:0 0 0 3px var(--or-glow)}
+.dm-textarea{resize:vertical;min-height:80px;line-height:1.5}
+.dm-select{cursor:pointer}
+.dm-form-row{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.dm-form-group{margin-bottom:14px}
+.dm-form-group:last-child{margin-bottom:0}
+
+/* ICON PICKER */
+.dm-icon-selected{
+    font-size:44px;text-align:center;padding:14px;
+    background:var(--or5);border:2px solid var(--or4);
+    border-radius:var(--r12);margin-bottom:10px;
+    box-shadow:inset 0 2px 8px rgba(249,115,22,.07)
+}
+.dm-icon-grid{
+    display:grid;grid-template-columns:repeat(8,1fr);
+    gap:5px;max-height:164px;overflow-y:auto;
+    border:1.5px solid var(--s3);border-radius:var(--r12);padding:8px;background:var(--s1)
+}
+.dm-icon-item{font-size:20px;text-align:center;padding:5px;border-radius:var(--r8);cursor:pointer;transition:background .1s,transform .1s}
+.dm-icon-item:hover{background:var(--or5);transform:scale(1.14)}
+.dm-icon-item.active{background:var(--or5);outline:2px solid var(--or2)}
+
+/* MODAL FOOTER */
+.dm-modal-footer{display:flex;gap:9px;justify-content:flex-end;margin-top:20px;padding-top:18px;border-top:1px solid var(--s2)}
+.dm-btn-cancel{
+    height:40px;padding:0 18px;border-radius:var(--r8);
+    border:1.5px solid var(--s3);background:var(--s0);
+    color:var(--t2);font-size:13.5px;font-weight:600;cursor:pointer;font-family:var(--f);transition:all .14s
+}
+.dm-btn-cancel:hover{border-color:var(--t2);background:var(--s2)}
+.dm-btn-save{
+    height:40px;padding:0 22px;border-radius:var(--r8);border:none;
+    background:linear-gradient(135deg,var(--or1) 0%,var(--or2) 100%);
+    color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;font-family:var(--f);
+    display:inline-flex;align-items:center;gap:7px;
+    box-shadow:var(--shor);transition:all .16s;position:relative;overflow:hidden
+}
+.dm-btn-save::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.14),transparent)}
+.dm-btn-save:hover{background:linear-gradient(135deg,#e05e00,var(--or1));transform:translateY(-1px);box-shadow:0 8px 24px rgba(249,115,22,.4)}
+
+/* TOAST */
+.dm-toast{
+    position:fixed;top:20px;right:22px;z-index:9999;min-width:290px;
+    background:var(--s0);border-radius:var(--r12);box-shadow:var(--sh3);
+    border:1px solid var(--s3);padding:14px 18px;
+    display:flex;align-items:center;gap:12px;
+    animation:toastIn .28s cubic-bezier(.34,1.3,.64,1);font-size:13.5px;font-weight:600
+}
+@keyframes toastIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+.dm-toast-icon{font-size:20px;flex-shrink:0}
+.dm-toast.success{border-left:4px solid var(--ok)}
+.dm-toast.success .dm-toast-icon{color:var(--ok)}
+.dm-toast.error{border-left:4px solid var(--ng)}
+.dm-toast.error .dm-toast-icon{color:var(--ng)}
+.dm-toast-msg{color:var(--t1);flex:1}
+
+/* ORDER NUM */
+.dm-num{font-family:var(--fm);font-size:12px;color:var(--t3);font-weight:500;background:var(--s2);padding:2px 7px;border-radius:5px;border:1px solid var(--s3)}
+</style>
+
+
+<div class="dm-wrap">
+
+    <!-- ═══ TOAST ═══ -->
+    <th:block th:if="${msg != null and !msg.isEmpty()}">
+        <div th:if="${msgType == 'success' or msgType == null}"
+             class="dm-toast success" id="dmToast">
+            <i class="bi bi-check-circle-fill dm-toast-icon"></i>
+            <span class="dm-toast-msg" th:text="${msg}"></span>
+        </div>
+        <div th:unless="${msgType == 'success' or msgType == null}"
+             class="dm-toast error" id="dmToast">
+            <i class="bi bi-x-circle-fill dm-toast-icon"></i>
+            <span class="dm-toast-msg" th:text="${msg}"></span>
+        </div>
+    </th:block>
+
+    <!-- ═══ PAGE HEADER ═══ -->
+    <div class="dm-page-head">
+        <div class="dm-page-head-inner">
+            <div class="dm-page-head-left">
+                <div class="dm-head-icon">🏷️</div>
+                <div>
+                    <div class="dm-crumb">
+                        <i class="bi bi-house" style="font-size:11px;"></i>
+                        <a th:href="@{/admin}">Trang chủ</a>
+                        <span class="dm-crumb-sep"></span>
+                        <span>Admin</span>
+                        <span class="dm-crumb-sep"></span>
+                        <span style="color:#fff;font-weight:600;">Danh mục</span>
+                    </div>
+                    <div class="dm-page-title">Quản lý Danh mục</div>
+                    <div class="dm-page-sub">Tổ chức và phân loại thực đơn nhà hàng</div>
+                </div>
+            </div>
+            <button onclick="dmOpenModal('dmModalThem')" class="dm-btn-add">
+                <i class="bi bi-plus-lg"></i> Thêm danh mục
+            </button>
+        </div>
+    </div>
+
+    <!-- ═══ STATS ═══ -->
+    <div class="dm-stats">
+        <div class="dm-stat">
+            <div class="dm-stat-ico">📂</div>
+            <div>
+                <div class="dm-stat-v" th:text="${total}">0</div>
+                <div class="dm-stat-l">Tổng danh mục</div>
+            </div>
+        </div>
+        <div class="dm-stat">
+            <div class="dm-stat-ico" style="background:#f0fdf4;border-color:#bbf7d0;">✅</div>
+            <div>
+                <div class="dm-stat-v" style="color:#16a34a;" th:text="${totalPage}">0</div>
+                <div class="dm-stat-l">Tổng số trang</div>
+            </div>
+        </div>
+        <div class="dm-stat">
+            <div class="dm-stat-ico">🔢</div>
+            <div>
+                <div class="dm-stat-v" th:text="${pageSize}">10</div>
+                <div class="dm-stat-l">Mục mỗi trang</div>
+            </div>
+        </div>
+        <div class="dm-stat">
+            <div class="dm-stat-ico" style="background:#eff6ff;border-color:#bfdbfe;">🔍</div>
+            <div>
+                <div class="dm-stat-v" style="color:#2563eb;font-size:14px;"
+                     th:text="${keyword != null and !keyword.isEmpty() ? keyword : 'Tất cả'}">Tất cả</div>
+                <div class="dm-stat-l">Đang tìm kiếm</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ TOOLBAR ═══ -->
+    <form method="get" action="/admin" class="dm-toolbar">
+        <input type="hidden" name="action" value="danhmuc">
+        <div class="dm-srchwrap">
+            <i class="bi bi-search"></i>
+            <input type="text" name="keyword" placeholder="Tìm kiếm danh mục..."
+                   th:value="${keyword}">
+        </div>
+        <button type="submit" class="dm-gbtn primary">
+            <i class="bi bi-search"></i> Tìm
+        </button>
+        <a th:href="@{/admin(action='danhmuc')}" class="dm-gbtn">
+            <i class="bi bi-arrow-clockwise"></i> Làm mới
+        </a>
+    </form>
+
+    <!-- ═══ CARD TABLE ═══ -->
+    <div class="dm-card">
+        <div class="dm-card-top">
+            <div class="dm-card-heading">
+                <span class="dm-card-dot"></span>
+                Danh sách danh mục
+            </div>
+            <span class="dm-card-pill" th:text="${total} + ' danh mục'">0 danh mục</span>
+        </div>
+        <div class="dm-twrap">
+            <table class="dm-tbl">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Danh mục</th>
+                        <th>Mô tả</th>
+                        <th style="text-align:center;">Số món</th>
+                        <th style="text-align:center;">Trạng thái</th>
+                        <th style="text-align:center;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${#lists.isEmpty(danhSach)}">
+                        <td colspan="6">
+                            <div class="dm-empty">
+                                <div class="dm-empty-ico"><i class="bi bi-tags"></i></div>
+                                <h4>Chưa có danh mục nào</h4>
+                                <p>Nhấn <strong>Thêm danh mục</strong> để bắt đầu tổ chức thực đơn.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:each="dm, s : ${danhSach}">
+                        <td><span class="dm-num" th:text="${s.index + 1 + (page-1)*pageSize}"></span></td>
+                        <td>
+                            <div class="dm-ccat">
+                                <img th:if="${dm.hinhAnh != null and dm.hinhAnh.startsWith('/')}"
+                                     th:src="${dm.hinhAnh}" class="dm-cimg" th:alt="${dm.tenDanhMuc}">
+                                <div th:if="${dm.hinhAnh != null and !dm.hinhAnh.startsWith('/')}"
+                                     class="dm-cemoji" th:text="${dm.hinhAnh}"></div>
+                                <div th:if="${dm.hinhAnh == null or dm.hinhAnh.isEmpty()}"
+                                     class="dm-cph"><i class="bi bi-tag"></i></div>
+                                <div>
+                                    <div class="dm-cname" th:text="${dm.tenDanhMuc}"></div>
+                                    <div class="dm-cmeta">ID #<span th:text="${dm.danhMucId}"></span> · Thứ tự: <span th:text="${dm.thuTu}"></span></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><div class="dm-desc" th:text="${dm.moTa}"></div></td>
+                        <td style="text-align:center;">
+                            <div class="dm-cnt">
+                                <div class="dm-cnt-n" th:text="${dm.soMon}">0</div>
+                                <div class="dm-cnt-l">món</div>
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                            <span th:if="${dm.trangThai == 1}" class="dm-badge dm-badge-ok">Hiển thị</span>
+                            <span th:unless="${dm.trangThai == 1}" class="dm-badge dm-badge-ng">Đã ẩn</span>
+                        </td>
+                        <td>
+                            <div class="dm-acts">
+                                <button class="dm-act edit" title="Chỉnh sửa"
+                                    th:data-id="${dm.danhMucId}"
+                                    th:data-ten="${dm.tenDanhMuc}"
+                                    th:data-mota="${dm.moTa}"
+                                    th:data-hinhanh="${dm.hinhAnh}"
+                                    th:data-thutu="${dm.thuTu}"
+                                    th:data-trangthai="${dm.trangThai}"
+                                    onclick="var d=this.dataset; dmOpenModalSua(d.id,d.ten,d.mota,d.hinhanh,d.thutu,d.trangthai)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <a th:if="${dm.trangThai == 1}"
+                                   th:href="@{/admin(action='danhmuc-doi-tt',id=${dm.danhMucId},tt=0)}"
+                                   class="dm-act tog-off" title="Ẩn danh mục"
+                                   th:data-ten="${dm.tenDanhMuc}"
+                                   onclick="return confirm('Ẩn danh mục «'+this.dataset.ten+'»?')">
+                                    <i class="bi bi-eye-slash"></i>
+                                </a>
+                                <a th:unless="${dm.trangThai == 1}"
+                                   th:href="@{/admin(action='danhmuc-doi-tt',id=${dm.danhMucId},tt=1)}"
+                                   class="dm-act tog-on" title="Hiện danh mục">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+								<button class="dm-act del" title="Xóa"
+								    th:data-id="${dm.danhMucId}"
+								    th:data-ten="${dm.tenDanhMuc}"
+								    onclick="dmConfirmXoa(this.dataset.id, this.dataset.ten)">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ═══ PAGINATION ═══ -->
+        <div class="dm-pag">
+            <span class="dm-pag-info">
+                Hiển thị
+                <strong th:text="${(page-1)*pageSize + 1}">1</strong> –
+                <strong th:text="${(page-1)*pageSize + danhSach.size()}">10</strong>
+                trong tổng số <strong th:text="${total}">0</strong> danh mục
+            </span>
+            <div class="dm-pag-btns">
+                <!-- Prev -->
+                <a th:href="@{/admin(action='danhmuc',page=${page-1},keyword=${keyword})}"
+                   th:classappend="${page <= 1 ? ' disabled' : ''}"
+                   class="dm-pbtn">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+                <!-- Page numbers -->
+                <a th:each="p : ${#numbers.sequence(1, totalPage)}"
+                   th:href="@{/admin(action='danhmuc',page=${p},keyword=${keyword})}"
+                   th:classappend="${p == page ? ' active' : ''}"
+                   th:text="${p}"
+                   class="dm-pbtn"></a>
+                <!-- Next -->
+                <a th:href="@{/admin(action='danhmuc',page=${page+1},keyword=${keyword})}"
+                   th:classappend="${page >= totalPage ? ' disabled' : ''}"
+                   class="dm-pbtn">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+            <span class="dm-pag-info" th:text="${pageSize} + ' / trang'">10 / trang</span>
+        </div>
+    </div>
+
+    <!-- ═══ MODAL THÊM ═══ -->
+    <div class="dm-modal-overlay" id="dmModalThem" onclick="dmCloseOutside(event,'dmModalThem')">
+        <div class="dm-modal">
+            <div class="dm-modal-hd">
+                <h3 class="dm-modal-ht">
+                    <span class="dm-modal-hico"><i class="bi bi-plus-lg"></i></span>
+                    Thêm danh mục mới
+                </h3>
+                <button class="dm-modal-x" onclick="dmCloseModal('dmModalThem')">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="dm-modal-bd">
+                <form method="post" action="/admin" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="danhmuc-them">
+
+                    <div class="dm-form-group">
+                        <label class="dm-label">Tên danh mục <span class="req">*</span></label>
+                        <input type="text" name="tenDanhMuc" class="dm-input"
+                               placeholder="VD: Món Khai Vị, Đồ Uống..." required>
+                    </div>
+
+                    <div class="dm-form-group">
+                        <label class="dm-label">Mô tả</label>
+                        <textarea name="moTa" class="dm-textarea"
+                                  placeholder="Mô tả ngắn về danh mục này..."></textarea>
+                    </div>
+
+                    <div class="dm-form-group">
+                        <label class="dm-label">Icon danh mục</label>
+                        <input type="hidden" id="dmIconThem" name="hinhAnhEmoji" value="🍽️">
+                        <div class="dm-icon-selected" id="dmIconSelectedThem">🍽️</div>
+                        <div class="dm-icon-grid">
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍜</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍣</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍱</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🥗</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍖</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍗</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🥩</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍔</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🌮</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍕</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🥘</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍲</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🥟</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍤</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🦐</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🦑</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🥚</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🧀</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🥦</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🌶️</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍰</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🧁</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍮</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍩</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍦</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🧃</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🥤</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">☕</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍵</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🧋</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍺</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconThem','dmIconSelectedThem')">🍽️</span>
+                        </div>
+                    </div>
+
+                    <div class="dm-form-row">
+                        <div class="dm-form-group">
+                            <label class="dm-label">Thứ tự hiển thị</label>
+                            <input type="number" name="thuTu" class="dm-input" min="0" value="0" placeholder="0">
+                        </div>
+                        <div class="dm-form-group">
+                            <label class="dm-label">Trạng thái <span class="req">*</span></label>
+                            <select name="trangThai" class="dm-select">
+                                <option value="1">✅ Hiển thị</option>
+                                <option value="0">🚫 Ẩn</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="dm-modal-footer">
+                        <button type="button" class="dm-btn-cancel" onclick="dmCloseModal('dmModalThem')">Hủy bỏ</button>
+                        <button type="submit" class="dm-btn-save">
+                            <i class="bi bi-floppy"></i> Lưu danh mục
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ MODAL SỬA ═══ -->
+    <div class="dm-modal-overlay" id="dmModalSua" onclick="dmCloseOutside(event,'dmModalSua')">
+        <div class="dm-modal">
+            <div class="dm-modal-hd">
+                <h3 class="dm-modal-ht">
+                    <span class="dm-modal-hico" style="background:#eef2ff;border-color:#c7d2fe;color:#6366f1;">
+                        <i class="bi bi-pencil"></i>
+                    </span>
+                    Chỉnh sửa danh mục
+                </h3>
+                <button class="dm-modal-x" onclick="dmCloseModal('dmModalSua')">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="dm-modal-bd">
+                <form method="post" action="/admin" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="danhmuc-sua">
+                    <input type="hidden" name="danhMucId" id="dmSuaId">
+                    <input type="hidden" name="hinhAnhCu" id="dmSuaHinhAnhCu">
+
+                    <div class="dm-form-group">
+                        <label class="dm-label">Tên danh mục <span class="req">*</span></label>
+                        <input type="text" name="tenDanhMuc" id="dmSuaTen" class="dm-input" required>
+                    </div>
+
+                    <div class="dm-form-group">
+                        <label class="dm-label">Mô tả</label>
+                        <textarea name="moTa" id="dmSuaMoTa" class="dm-textarea"></textarea>
+                    </div>
+
+                    <div class="dm-form-group">
+                        <label class="dm-label">Icon danh mục</label>
+                        <input type="hidden" id="dmIconSua" name="hinhAnhEmoji" value="🍽️">
+                        <div class="dm-icon-selected" id="dmIconSelectedSua">🍽️</div>
+                        <div class="dm-icon-grid">
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍜</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍣</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍱</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🥗</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍖</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍗</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🥩</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍔</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🌮</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍕</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🥘</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍲</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🥟</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍤</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🦐</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🦑</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🥚</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🧀</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🥦</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🌶️</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍰</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🧁</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍮</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍩</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍦</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🧃</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🥤</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">☕</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍵</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🧋</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍺</span>
+                            <span class="dm-icon-item" onclick="dmChonIcon(this,'dmIconSua','dmIconSelectedSua')">🍽️</span>
+                        </div>
+                    </div>
+
+                    <div class="dm-form-row">
+                        <div class="dm-form-group">
+                            <label class="dm-label">Thứ tự hiển thị</label>
+                            <input type="number" name="thuTu" id="dmSuaThuTu" class="dm-input" min="0">
+                        </div>
+                        <div class="dm-form-group">
+                            <label class="dm-label">Trạng thái <span class="req">*</span></label>
+                            <select name="trangThai" id="dmSuaTrangThai" class="dm-select">
+                                <option value="1">✅ Hiển thị</option>
+                                <option value="0">🚫 Ẩn</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="dm-modal-footer">
+                        <button type="button" class="dm-btn-cancel" onclick="dmCloseModal('dmModalSua')">Hủy bỏ</button>
+                        <button type="submit" class="dm-btn-save" style="background:#6366f1;box-shadow:0 2px 8px rgba(99,102,241,.28);">
+                            <i class="bi bi-floppy"></i> Cập nhật
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ FORM XÓA ═══ -->
+    <form id="dmFrmXoa" method="get" action="/admin">
+        <input type="hidden" name="action" value="danhmuc-xoa">
+        <input type="hidden" name="id" id="dmXoaId">
+    </form>
+
+</div><!-- end .dm-wrap -->
+
+<script>
+function dmOpenModal(id) {
+    document.getElementById(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function dmCloseModal(id) {
+    document.getElementById(id).classList.remove('open');
+    document.body.style.overflow = '';
+}
+function dmCloseOutside(e, id) {
+    if (e.target === document.getElementById(id)) dmCloseModal(id);
+}
+
+function dmOpenModalSua(id, ten, moTa, hinhAnh, thuTu, trangThai) {
+    document.getElementById('dmSuaId').value        = id;
+    document.getElementById('dmSuaTen').value       = ten;
+    document.getElementById('dmSuaMoTa').value      = moTa || '';
+    document.getElementById('dmSuaHinhAnhCu').value = hinhAnh || '';
+    document.getElementById('dmSuaThuTu').value     = thuTu;
+    document.getElementById('dmSuaTrangThai').value = trangThai;
+
+    var iconVal = (hinhAnh && !hinhAnh.startsWith('/')) ? hinhAnh : '🍽️';
+    document.getElementById('dmIconSua').value = iconVal;
+    document.getElementById('dmIconSelectedSua').textContent = iconVal;
+
+    dmOpenModal('dmModalSua');
+}
+
+function dmChonIcon(el, inputId, selectedId) {
+    document.querySelectorAll('.dm-icon-item').forEach(function(i) { i.classList.remove('active'); });
+    el.classList.add('active');
+    var icon = el.textContent;
+    document.getElementById(inputId).value = icon;
+    document.getElementById(selectedId).textContent = icon;
+}
+
+function dmConfirmXoa(id, ten) {
+    if (confirm('Xóa danh mục «' + ten + '»?\nCác món ăn trong danh mục sẽ không bị xóa.')) {
+        document.getElementById('dmXoaId').value = id;
+        document.getElementById('dmFrmXoa').submit();
+    }
+}
+
+// Auto-hide toast
+(function() {
+    var t = document.getElementById('dmToast');
+    if (!t) return;
+    setTimeout(function() {
+        t.style.transition = 'opacity .4s, transform .4s';
+        t.style.opacity    = '0';
+        t.style.transform  = 'translateX(110%)';
+        setTimeout(function() { t.style.display = 'none'; }, 400);
+    }, 3200);
+})();
+</script>
+
+    </th:block>
+</body>
+</html>

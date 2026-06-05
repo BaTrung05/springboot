@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/backend :: layout('Hạng thành viên','hangtv',~{::content})}">
+<head></head>
+<body>
+    <th:block th:fragment="content">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+.htv { font-family: 'Nunito', sans-serif; }
+
+.htv-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+.htv-stat  { background: #fff5f2; border: 1.5px solid #fecdbb; border-radius: 18px; padding: 16px 20px; display: flex; align-items: center; gap: 14px; }
+.htv-stat-icon { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0; }
+.htv-stat-val  { font-size: 26px; font-weight: 800; color: #b5320a; line-height: 1; }
+.htv-stat-lbl  { font-size: 12px; color: #e07060; font-weight: 700; margin-top: 2px; }
+
+.htv-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.htv-head h3 { font-size: 16px; font-weight: 800; color: #c0321a; }
+.htv-btn-add { background: #ff5c35; color: #fff; border: none; border-radius: 12px; padding: 10px 20px; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: 'Nunito', sans-serif; transition: background .15s; }
+.htv-btn-add:hover { background: #e04a26; }
+
+.tier-list { display: flex; flex-direction: column; gap: 10px; }
+.tc { border-radius: 20px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; border: 1.5px solid; transition: transform .18s, box-shadow .18s; }
+.tc:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(220,80,60,.13); }
+
+.tc-ico  { font-size: 28px; width: 52px; height: 52px; border-radius: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.tc-body { flex: 1; min-width: 0; }
+.tc-name { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tc-order{ font-size: 11px; font-weight: 700; margin-top: 1px; opacity: .55; }
+.tc-cond { font-size: 12px; font-weight: 700; margin-top: 5px; opacity: .7; }
+.tc-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.tc-tag  { border-radius: 999px; font-size: 11px; font-weight: 700; padding: 3px 10px; }
+
+.tc-right   { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; min-width: 80px; }
+.tc-num     { font-size: 22px; font-weight: 800; line-height: 1; }
+.tc-numlbl  { font-size: 10px; font-weight: 700; opacity: .5; text-align: right; }
+.tc-status  { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.tc-active  { background: #fde8f5; color: #9c1a5e; }
+.tc-hidden  { background: #fde8e8; color: #b91c1c; }
+.tc-acts    { display: flex; gap: 5px; margin-top: 4px; }
+.tc-act     { border: none; border-radius: 10px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; transition: opacity .15s; }
+.tc-act:hover { opacity: .72; }
+
+.badge-mac { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #ffe4f0; color: #9c1a5e; }
+.badge-top { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #fff0e8; color: #b5320a; }
+
+/* Tier themes */
+.t-dong { background: #fff8f5; border-color: #fecdbb; color: #7c2d12; }
+.t-dong .tc-ico { background: #ffe4d6; }
+.t-dong .tc-tag { background: #ffe4d6; color: #9a3412; }
+.t-dong .tc-num { color: #b5320a; }
+.t-dong .tc-act.e { background: #fecdbb; color: #7c2d12; }
+
+.t-bac { background: #fff5f9; border-color: #fbb6d4; color: #831843; }
+.t-bac .tc-ico { background: #fce7f3; }
+.t-bac .tc-tag { background: #fce7f3; color: #9d174d; }
+.t-bac .tc-num { color: #be185d; }
+.t-bac .tc-act.e { background: #fbb6d4; color: #831843; }
+.t-bac .tc-act.d { background: #ffe4ee; color: #be185d; }
+
+.t-vang { background: #fff9f5; border-color: #fed7aa; color: #92400e; }
+.t-vang .tc-ico { background: #ffedd5; }
+.t-vang .tc-tag { background: #ffedd5; color: #9a3412; }
+.t-vang .tc-num { color: #c2410c; }
+.t-vang .tc-act.e { background: #fed7aa; color: #92400e; }
+.t-vang .tc-act.d { background: #ffe8e8; color: #b91c1c; }
+
+.t-kimcuong { background: #fff5f7; border-color: #fda4af; color: #881337; }
+.t-kimcuong .tc-ico { background: #ffe4e8; }
+.t-kimcuong .tc-tag { background: #ffe4e8; color: #9f1239; }
+.t-kimcuong .tc-num { color: #be123c; }
+.t-kimcuong .tc-act.e { background: #fda4af; color: #881337; }
+.t-kimcuong .tc-act.d { background: #ffe8e8; color: #b91c1c; }
+
+.t-vipp { background: #fff2f5; border-color: #f9a8d4; color: #831843; }
+.t-vipp .tc-ico { background: #fce7f3; }
+.t-vipp .tc-tag { background: #fce7f3; color: #9d174d; }
+.t-vipp .tc-num { color: #9d174d; }
+.t-vipp .tc-act.e { background: #f9a8d4; color: #831843; }
+.t-vipp .tc-act.d { background: #ffe8e8; color: #b91c1c; }
+
+.t-default { background: #fff5f2; border-color: #fecdbb; color: #7c2d12; }
+.t-default .tc-ico { background: #ffe4d6; }
+.t-default .tc-tag { background: #ffe4d6; color: #9a3412; }
+.t-default .tc-num { color: #b5320a; }
+.t-default .tc-act.e { background: #fecdbb; color: #7c2d12; }
+.t-default .tc-act.d { background: #ffe8e8; color: #b91c1c; }
+
+.htv-foot { font-size: 12px; color: #e07060; padding: 10px 4px 0; font-weight: 700; }
+.htv-empty { background: #fff5f2; border-radius: 16px; padding: 40px; text-align: center; color: #e07060; font-size: 14px; font-family: 'Nunito', sans-serif; }
+
+/* Modal */
+.modal-overlay  { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 999; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal-box      { background: #fff; border-radius: 20px; padding: 28px 32px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; overflow-x: visible; box-shadow: 0 20px 60px rgba(0,0,0,.18); position: relative; font-family: 'Nunito', sans-serif; }
+.modal-box h4   { font-size: 17px; font-weight: 800; margin-bottom: 20px; color: #c0321a; }
+.benefit-row    { display: flex; gap: 8px; margin-bottom: 8px; }
+.benefit-row input { flex: 1; }
+.btn-rm-benefit { background: none; border: none; cursor: pointer; color: #dc2626; font-size: 18px; padding: 0 4px; }
+.ep-wrap        { display: flex; gap: 8px; align-items: center; }
+.ep-btn         { width: 42px; height: 38px; font-size: 20px; flex-shrink: 0; border: 1px solid #fecdbb; border-radius: 10px; background: #fff5f2; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+.ep-btn:hover   { background: #ffe4d6; }
+.ep-drop        { display: none; position: absolute; z-index: 9999; left: 0; right: 0; background: #fff; border: 1px solid #fecdbb; border-radius: 14px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.ep-drop.open   { display: block; }
+.ep-group-label { font-size: 10px; font-weight: 800; color: #e07060; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
+.ep-grid        { display: grid; grid-template-columns: repeat(10,1fr); gap: 2px; margin-bottom: 10px; }
+.ep-grid button { font-size: 22px; border: 2px solid transparent; background: transparent; cursor: pointer; padding: 3px; border-radius: 5px; line-height: 1; transition: background .1s; aspect-ratio: 1; }
+.ep-grid button:hover   { background: #fff5f2; }
+.ep-grid button.ep-active { border-color: #ff5c35; }
+.ep-divider     { border: none; border-top: 1px solid #fecdbb; margin: 8px 0; }
+.ep-manual      { display: flex; align-items: center; gap: 8px; }
+.ep-manual span { font-size: 12px; color: #e07060; white-space: nowrap; }
+.ep-manual input { flex: 1; font-size: 18px; text-align: center; padding: 4px 6px; }
+.confirm-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1000; align-items: center; justify-content: center; }
+.confirm-overlay.open { display: flex; }
+.confirm-box    { background: #fff; border-radius: 18px; padding: 28px 32px; max-width: 380px; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.15); font-family: 'Nunito', sans-serif; }
+.confirm-box h5 { font-size: 16px; font-weight: 800; margin-bottom: 8px; color: #c0321a; }
+.confirm-box p  { font-size: 14px; color: #e07060; margin-bottom: 20px; }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; }
+</style>
+
+<div class="htv">
+
+<!-- STATS -->
+<div class="htv-stats">
+    <div class="htv-stat">
+        <div class="htv-stat-icon" style="background:#fce7f3;">💎</div>
+        <div>
+            <div class="htv-stat-val" th:text="${tongHang}">0</div>
+            <div class="htv-stat-lbl">Tổng số hạng</div>
+        </div>
+    </div>
+    <div class="htv-stat">
+        <div class="htv-stat-icon" style="background:#ffe4d6;">👥</div>
+        <div>
+            <div class="htv-stat-val" th:text="${tongKhach}">0</div>
+            <div class="htv-stat-lbl">Tổng khách thuộc hạng</div>
+        </div>
+    </div>
+</div>
+
+<!-- HEADER -->
+<div class="htv-head">
+    <h3>Danh sách hạng thành viên</h3>
+    <button class="htv-btn-add" onclick="openAddModal()">
+        <i class="bi bi-plus-lg"></i> Thêm hạng
+    </button>
+</div>
+
+<!-- TIER CARDS -->
+<div class="tier-list">
+    <div class="htv-empty" th:if="${#lists.isEmpty(listHang)}">
+        Chưa có hạng nào. <a href="#" onclick="openAddModal()">Thêm ngay</a>
+    </div>
+
+    <div class="tc" th:if="${!#lists.isEmpty(listHang)}"
+         th:each="h, st : ${listHang}"
+         th:classappend="${
+             h.tenHang != null and #strings.containsIgnoreCase(h.tenHang,'kim') ? 't-kimcuong' :
+             h.tenHang != null and #strings.containsIgnoreCase(h.tenHang,'vàng') ? 't-vang' :
+             h.tenHang != null and #strings.containsIgnoreCase(h.tenHang,'bạc') ? 't-bac' :
+             h.tenHang != null and #strings.containsIgnoreCase(h.tenHang,'đồng') ? 't-dong' :
+             h.tenHang != null and (#strings.containsIgnoreCase(h.tenHang,'vip') or h.thuTu == maxThuTu) ? 't-vipp' :
+             't-default'
+         }">
+
+        <div class="tc-ico" th:text="${h.icon}"></div>
+
+        <div class="tc-body">
+            <div class="tc-name">
+                <span th:text="${h.tenHang}"></span>
+                <span class="badge-mac" th:if="${h.laMacDinh}">Mặc định</span>
+                <span class="badge-top" th:if="${h.thuTu == maxThuTu}">Cao nhất</span>
+            </div>
+            <div class="tc-order">Thứ tự: <span th:text="${h.thuTu}"></span></div>
+            <div class="tc-cond">
+                <span th:if="${h.laMacDinh}">Mặc định cho khách hàng mới</span>
+                <span th:unless="${h.laMacDinh}">
+                    Chi tiêu ≥ <span th:text="${#numbers.formatInteger(h.dieuKienChi, 3, 'COMMA')}"></span>đ
+                    <span th:if="${h.dieuKienDon > 0}">
+                        · hoặc ≥ <span th:text="${h.dieuKienDon}"></span> đơn hàng
+                    </span>
+                </span>
+            </div>
+            <div class="tc-tags">
+                <span th:each="ql : ${h.quyenLoiList}" class="tc-tag">
+                    ✔ <span th:text="${ql}"></span>
+                </span>
+            </div>
+        </div>
+
+        <div class="tc-right">
+            <div>
+                <div class="tc-num" th:text="${h.soKhach}">0</div>
+                <div class="tc-numlbl">khách hàng</div>
+            </div>
+            <span class="tc-status"
+                  th:classappend="${h.trangThai == 'active'} ? 'tc-active' : 'tc-hidden'"
+                  th:text="${h.trangThai == 'active'} ? '● Hoạt động' : '● Ẩn'">
+            </span>
+            <div class="tc-acts">
+                <button class="tc-act e"
+                    th:attr="data-id=${h.hangId},
+                             data-ten=${h.tenHang},
+                             data-icon=${h.icon},
+                             data-mota=${h.moTa},
+                             data-chi=${h.dieuKienChi},
+                             data-don=${h.dieuKienDon},
+                             data-phantramgiam=${h.phanTramGiam},
+                             data-thutu=${h.thuTu},
+                             data-macdinh=${h.laMacDinh},
+                             data-trangthai=${h.trangThai},
+                             data-quyenloi=${h.quyenLoi}"
+                    onclick="openEditModalFromBtn(this)"
+                    title="Chỉnh sửa">
+                    <i class="bi bi-pencil-fill"></i>
+                </button>
+                <button th:if="${!h.laMacDinh}"
+                    class="tc-act d"
+                    th:attr="onclick='confirmXoa(' + ${h.hangId} + ',\'' + ${h.tenHang} + '\')'">
+                    <i class="bi bi-trash-fill"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="htv-foot">
+    Hiển thị <span th:text="${#lists.size(listHang)}">0</span> hạng
+</div>
+</div>
+
+<!-- MODAL THÊM / SỬA -->
+<div class="modal-overlay" id="hangModal">
+  <div class="modal-box">
+    <h4 id="modalTitle">Thêm hạng thành viên</h4>
+    <form method="post" action="/admin?action=hangtv" id="hangForm">
+        <input type="hidden" name="subAction" id="fSubAction" value="them">
+        <input type="hidden" name="hangId"    id="fHangId"    value="">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Tên hạng <span style="color:#ff5c35">*</span></label>
+                <input type="text" name="tenHang" id="fTenHang" class="form-control" placeholder="Vd: Kim Cương" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Icon (emoji)</label>
+                <div class="ep-wrap">
+                    <button type="button" class="ep-btn" id="epBtn" onclick="epToggle()">
+                        <span id="epPreview">🥉</span>
+                    </button>
+                    <input type="hidden" name="icon" id="fIcon" value="🥉">
+                </div>
+            </div>
+        </div>
+        <div class="ep-drop" id="epDrop">
+            <p class="ep-group-label">Hạng thành viên</p>
+            <div class="ep-grid" id="epG1"></div>
+            <p class="ep-group-label">Phần thưởng</p>
+            <div class="ep-grid" id="epG2"></div>
+            <p class="ep-group-label">Động vật / Biểu tượng</p>
+            <div class="ep-grid" id="epG3"></div>
+            <hr class="ep-divider">
+            <div class="ep-manual">
+                <span>Hoặc nhập:</span>
+                <input type="text" maxlength="4" placeholder="🔥" oninput="epSyncFromManual(this.value)">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Mô tả</label>
+            <input type="text" name="moTa" id="fMoTa" class="form-control" placeholder="Mô tả ngắn về hạng này">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Điều kiện chi tiêu (đ)</label>
+                <input type="number" name="dieuKienChi" id="fChi" class="form-control" min="0" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Điều kiện đơn hàng</label>
+                <input type="number" name="dieuKienDon" id="fDon" class="form-control" min="0" placeholder="0">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">% Giảm giá đơn hàng</label>
+                <input type="number" name="phanTramGiam" id="fPhanTramGiam"
+                       class="form-control" min="0" max="100" step="0.1" placeholder="Vd: 3">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Thứ tự hiển thị</label>
+                <input type="number" name="thuTu" id="fThuTu" class="form-control" min="1" placeholder="1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Trạng thái</label>
+                <select name="trangThai" id="fTrangThai" class="form-control">
+                    <option value="active">Hoạt động</option>
+                    <option value="inactive">Ẩn</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">
+                <input type="checkbox" name="laMacDinh" id="fMacDinh" value="1">
+                Đây là hạng mặc định cho khách hàng mới
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Quyền lợi</label>
+            <div id="benefitList"></div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="addBenefit()" style="margin-top:6px;">
+                <i class="bi bi-plus-lg"></i> Thêm quyền lợi
+            </button>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Hủy</button>
+            <button type="submit" class="btn btn-primary" id="fSubmit" style="background:#ff5c35;border-color:#ff5c35;">Lưu hạng</button>
+        </div>
+    </form>
+  </div>
+</div>
+
+<!-- CONFIRM XÓA -->
+<div class="confirm-overlay" id="confirmModal">
+  <div class="confirm-box">
+    <h5>Xóa hạng thành viên?</h5>
+    <p id="confirmMsg">Bạn có chắc muốn xóa hạng này không?</p>
+    <div class="confirm-actions">
+        <button class="btn btn-outline" onclick="closeConfirm()">Hủy</button>
+        <form method="post" action="/admin?action=hangtv" id="deleteForm" style="display:inline;">
+            <input type="hidden" name="subAction" value="xoa">
+            <input type="hidden" name="hangId" id="deleteHangId">
+            <button type="submit" class="btn btn-danger-soft">Xóa</button>
+        </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function openAddModal() {
+    document.getElementById('modalTitle').textContent = 'Thêm hạng thành viên';
+    document.getElementById('fSubAction').value = 'them';
+    document.getElementById('fHangId').value    = '';
+    document.getElementById('fTenHang').value   = '';
+    document.getElementById('fIcon').value      = '🥉';
+    document.getElementById('epPreview').textContent = '🥉';
+    document.getElementById('fMoTa').value      = '';
+    document.getElementById('fChi').value          = '0';
+    document.getElementById('fDon').value          = '0';
+    document.getElementById('fPhanTramGiam').value = '0';
+    document.getElementById('fThuTu').value     = '1';
+    document.getElementById('fTrangThai').value = 'active';
+    document.getElementById('fMacDinh').checked = false;
+    document.getElementById('benefitList').innerHTML = '';
+    addBenefit();
+    document.getElementById('hangModal').classList.add('open');
+}
+function openEditModalFromBtn(btn) {
+    var d = btn.dataset;
+    openEditModal(d.id, d.ten, d.icon, d.mota,
+        parseFloat(d.chi)||0, parseInt(d.don)||0,
+        parseFloat(d.phantramgiam)||0,
+        d.thutu, d.macdinh, d.trangthai, d.quyenloi);
+}
+function openEditModal(id, ten, icon, moTa, chi, don, phanTramGiam, thuTu, macDinh, tt, qls) {
+    document.getElementById('modalTitle').textContent = 'Chỉnh sửa hạng: ' + ten;
+    document.getElementById('fSubAction').value = 'sua';
+    document.getElementById('fHangId').value    = id;
+    document.getElementById('fTenHang').value   = ten;
+    document.getElementById('fIcon').value      = icon;
+    document.getElementById('epPreview').textContent = icon || '😊';
+    document.getElementById('fMoTa').value      = moTa || '';
+    document.getElementById('fChi').value          = chi;
+    document.getElementById('fDon').value          = don;
+    document.getElementById('fPhanTramGiam').value = phanTramGiam;
+    document.getElementById('fThuTu').value     = thuTu;
+    document.getElementById('fTrangThai').value = tt;
+    document.getElementById('fMacDinh').checked = (macDinh === 'true');
+    document.getElementById('benefitList').innerHTML = '';
+    try {
+        var arr = typeof qls === 'string' ? JSON.parse(qls) : qls;
+        if (Array.isArray(arr)) arr.forEach(function(q){ addBenefit(q); });
+        else addBenefit();
+    } catch(e){ addBenefit(); }
+    document.getElementById('hangModal').classList.add('open');
+}
+function closeModal() { document.getElementById('hangModal').classList.remove('open'); }
+function addBenefit(val) {
+    var list = document.getElementById('benefitList');
+    var row  = document.createElement('div');
+    row.className = 'benefit-row';
+    row.innerHTML =
+        '<input type="text" name="quyenLoi" class="form-control" placeholder="Vd: Giảm 10%" value="'+(val||'')+'">' +
+        '<button type="button" class="btn-rm-benefit" onclick="this.parentElement.remove()">×</button>';
+    list.appendChild(row);
+}
+function confirmXoa(id, ten) {
+    document.getElementById('deleteHangId').value = id;
+    document.getElementById('confirmMsg').textContent = 'Xóa hạng "' + ten + '"? Hành động này không thể hoàn tác.';
+    document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); }
+
+(function(){
+    var EP_GROUPS = [
+        ['🥇','🥈','🥉','🏅','🎖️','🏆','👑','💎','💍','🔮','🌟','⭐','✨','💫','🔥','🎯'],
+        ['🎁','🎀','🎊','🎉','🛍️','🎈','🧧','🪄','💝','💖','🩷','💜','🌈','⚡','🎵','🍀'],
+        ['🦁','🐯','🦊','🐺','🦅','🦋','🐉','🦄','🌸','🍁','🌊','⛰️','🌙','☀️','🍎','🍇']
+    ];
+    var gIds = ['epG1','epG2','epG3'];
+    function buildGrids() {
+        EP_GROUPS.forEach(function(arr, gi) {
+            var el = document.getElementById(gIds[gi]);
+            if (!el) return;
+            arr.forEach(function(e) {
+                var b = document.createElement('button');
+                b.type = 'button'; b.textContent = e;
+                b.onclick = function() { epSelect(e); };
+                el.appendChild(b);
+            });
+        });
+    }
+    window.epSelect = function(e) {
+        document.getElementById('fIcon').value = e;
+        document.getElementById('epPreview').textContent = e;
+        epHighlight(e);
+        document.getElementById('epDrop').classList.remove('open');
+    };
+    window.epSyncFromInput = function() {
+        var v = document.getElementById('fIcon').value;
+        document.getElementById('epPreview').textContent = v || '😊';
+        epHighlight(v);
+    };
+    window.epSyncFromManual = function(v) {
+        document.getElementById('fIcon').value = v;
+        document.getElementById('epPreview').textContent = v || '😊';
+        epHighlight(v);
+    };
+    function epHighlight(cur) {
+        document.querySelectorAll('.ep-grid button').forEach(function(b){
+            b.classList.toggle('ep-active', b.textContent === cur);
+        });
+    }
+    window.epToggle = function() {
+        var d = document.getElementById('epDrop');
+        var b = document.getElementById('epBtn');
+        if (d.classList.contains('open')) { d.classList.remove('open'); return; }
+        var modalBox = b.closest('.modal-box') || document.querySelector('.modal-box');
+        var bRect = b.getBoundingClientRect();
+        var mRect = modalBox.getBoundingClientRect();
+        d.style.top = (bRect.bottom - mRect.top + modalBox.scrollTop + 6) + 'px';
+        d.style.left = '0'; d.style.right = '0';
+        d.classList.add('open');
+        epHighlight(document.getElementById('fIcon').value);
+    };
+    document.addEventListener('click', function(e) {
+        var d = document.getElementById('epDrop');
+        var b = document.getElementById('epBtn');
+        if (d && d.classList.contains('open') && !d.contains(e.target) && !b.contains(e.target))
+            d.classList.remove('open');
+    });
+    document.addEventListener('DOMContentLoaded', buildGrids);
+})();
+
+document.getElementById('hangModal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+document.getElementById('confirmModal').addEventListener('click', function(e){ if(e.target===this) closeConfirm(); });
+</script>
+    </th:block>
+</body>
+</html>
